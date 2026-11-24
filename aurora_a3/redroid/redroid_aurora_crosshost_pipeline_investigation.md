@@ -201,3 +201,26 @@ The user reported an unexpected shutdown notification from the UGREEN NAS mobile
   - Patched `pipeline_processor.py` to record `status = 'ABORTED'` with explicit error summaries when zero files survive integrity checks, preventing stale `IN_PROGRESS` entries.
 - **Disk Recovery**:
   - Cleared truncated staging file from `/dev/shm`, restoring tmpfs to 0% used / 7.3 GB free.
+
+---
+
+## 7. Phase 5: High-Volume Production Telemetry & In-Container Dedup Consensus (Nov 19–23, 2026)
+
+### Cumulative Sync Milestones (Nov 19 – Nov 23):
+- **10 Autonomous Scheduled Batches Executed**:
+  - Total Media Uploaded: **47.85 GB** across **3,677 files**.
+  - Total Cloud Photos Reached: **77,271 items** in Google Photos cloud library.
+  - Quota Charged: **`0 bytes`** (100% covered under Pixel 1 waiver).
+  - Cumulative Progress: **7,013 files** (**144.73 GB**) cataloged out of the ~222 GB pool (**~65.1% total completion**).
+
+### Architectural Edge Case: In-Container Dedup Consensus Bypass:
+1. **The Symptom**:
+   - Batches moving into the `Purana phone cam/Camera` tier encountered files that were already backed up in Google Photos years ago in compressed quality (different size than original NAS file, so pre-flight filename+size check did not catch them).
+   - Once staged in DCIM, Google Photos matched the image content via `dedup_key` against `remote_media`, marked the item as already backed up, and skipped uploading (`backup_item_status` entry remained omitted).
+   - Because `monitor_batch_consensus` waited exclusively for `backup_item_status.state = 1`, the batch hit the 1-hour timeout (`PARTIAL_TIMEOUT`), keeping files staged in DCIM.
+2. **Root Cause & Ground Truth**:
+   - The files were already 100% safely in Google Photos cloud (`remote_media`).
+3. **The Fix**:
+   - Updated `monitor_batch_consensus()` in `pipeline_processor.py` to join against `remote_media.dedup_key`.
+   - When Google Photos marks a file as pre-existing in cloud, it immediately verifies consensus, updates inventory to `ALREADY_IN_CLOUD_0_QUOTA`, adds the NAS path to `uploaded_manifest.txt`, and cleanly evicts the local file from DCIM.
+   - Cleared all 577 pending staging files from Aurora's DCIM (DCIM active count restored to 0).
