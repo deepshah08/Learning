@@ -53,6 +53,10 @@ simulation player). The systems link at the learner handoff but release and
 scale independently. See the [investigation](ci_cd_and_agentic_pipelines/cruxdag_simuverse/cruxdag_simuverse_investigation.md)
 and [durable knowledge](ci_cd_and_agentic_pipelines/cruxdag_simuverse/cruxdag_simuverse_knowledge.md).
 
+## Current Integration Focus: Antigravity Runtime Telemetry & 14-Layer Prompt Lifecycle (2026-11-28)
+
+Forensic audit of 238 historical conversations (July–November 2026) mapping the decoupled client-server boundary, model snapshot evolution (`gemini-3.8-flash-high`, `gemini-4-hydrogen`), and prefix caching economics. Proved 96.3% cache hit ratio across 1.04B cache-read tokens in Nov 2026, audited desktop changelogs (v2.35–v2.36), and proved server-side origin of copyright/piracy guardrails. Persistent observability suite deployed in scratch telemetry toolkit. See the [investigation](ci_cd_and_agentic_pipelines/antigravity_runtime_and_telemetry_investigation.md) and [durable knowledge](ci_cd_and_agentic_pipelines/antigravity_runtime_and_telemetry_knowledge.md).
+
 ## Current Integration Focus: Jev Decision Layer (TypeSafe AI)
 
 Non-autoregressive "System One" classifier integrated into 3 workflows as a

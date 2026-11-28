@@ -90,6 +90,12 @@ npm ci && npm run build
 ---
 
 ## 5. References & Cross-Links
+- [Antigravity Runtime & Telemetry Investigation](antigravity_runtime_and_telemetry_investigation.md)
+- [Antigravity Runtime & Telemetry Architecture Knowledge](antigravity_runtime_and_telemetry_knowledge.md)
+- [Tech Radar Pipeline Investigation](tech_radar_pipeline_investigation.md)
+- [Tech Radar Pipeline Architecture Knowledge](tech_radar_pipeline_knowledge.md)
+- [Jev Decision Layer Investigation](jev_decision_layer_investigation.md)
+- [Jev Decision Layer Knowledge](jev_decision_layer_knowledge.md)
 - [Gemini Multi-Agent Pipeline Documentation (v3.0.0)](GEMINI_MULTI_AGENT_PIPELINE.md)
 - [Offline Knowledge Center PWA & Scraping Pipeline](OFFLINE_KNOWLEDGE_PWA_PIPELINE.md)
 - [CruxDAG + SimuVerse Investigation](cruxdag_simuverse/cruxdag_simuverse_investigation.md)
