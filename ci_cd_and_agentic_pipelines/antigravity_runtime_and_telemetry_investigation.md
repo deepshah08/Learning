@@ -48,6 +48,8 @@ To test **Hypothesis 1**, we retrieved and analyzed the live upstream changelog 
 ### Empirical Conclusion for Investigation 1:
 The Antigravity desktop application is purely an agentic runtime harness, Electron GUI, and local process supervisor. **Zero client-level network port blocks, SSH command filters, or local keyword firewalls were introduced.** The client environment continues to grant unrestricted local terminal execution (`run_command`) within the macOS user's system privileges. The refusal was not triggered by desktop application code.
 
+> **Post-Session Correction (2026-11-29)**: The Nov 28 conclusion held for the Electron `app.asar` layer, but missed the 188–216 MB `language_server` Go binary (`Contents/Resources/bin/language_server`). Binary diffing (`2.32.2` → `2.36.0`) proved `language_server` enforces client-side `PolicyGuardian`, `tkg` taint tracking, `shellparse` compound command vetting, `Proctor` (`proctorjudge.LLMSemanticEvaluator` / `SensitivityLeakEvaluator`), and embedded `ACSV` monitors. See [./antigravity_guardrail_evolution_investigation.md](./antigravity_guardrail_evolution_investigation.md) and [./antigravity_guardrail_evolution_knowledge.md](./antigravity_guardrail_evolution_knowledge.md).
+
 ---
 
 ## 3. Investigation 2: Client vs. Server Origin & The Downgrade Fallacy

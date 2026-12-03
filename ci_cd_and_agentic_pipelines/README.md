@@ -90,6 +90,8 @@ npm ci && npm run build
 ---
 
 ## 5. References & Cross-Links
+- [Antigravity Guardrail Evolution Investigation (2.32.2 → 2.36.0)](antigravity_guardrail_evolution_investigation.md)
+- [Antigravity Guardrail Architecture Knowledge (2.32.2 → 2.36.0)](antigravity_guardrail_evolution_knowledge.md)
 - [Antigravity Runtime & Telemetry Investigation](antigravity_runtime_and_telemetry_investigation.md)
 - [Antigravity Runtime & Telemetry Architecture Knowledge](antigravity_runtime_and_telemetry_knowledge.md)
 - [Tech Radar Pipeline Investigation](tech_radar_pipeline_investigation.md)

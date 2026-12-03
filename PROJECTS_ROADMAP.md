@@ -53,6 +53,10 @@ simulation player). The systems link at the learner handoff but release and
 scale independently. See the [investigation](ci_cd_and_agentic_pipelines/cruxdag_simuverse/cruxdag_simuverse_investigation.md)
 and [durable knowledge](ci_cd_and_agentic_pipelines/cruxdag_simuverse/cruxdag_simuverse_knowledge.md).
 
+## Current Integration Focus: Antigravity Guardrail Evolution (`2.32.2` → `2.36.0`, 2026-11-29)
+
+Binary diff of `language_server` (426 → 452 Go packages), `app.asar` (721 → 790 files), `agy` CLI `1.5.19`, and IDE `2.6.0` proving undocumented three-layer local guardrails (`PolicyGuardian` → `TKG` taint lattice → `Proctor` LLM judge), `shellparse`, `ccpahttp`/`v1main` transport migration, and remote `policy-guardian-config` Mendel sync. Documents 5-type false-positive taxonomy (including Risk Signal B self-inspection and `PG-PROCTOR CONFLICT` denials). See the [investigation](ci_cd_and_agentic_pipelines/antigravity_guardrail_evolution_investigation.md) and [durable knowledge](ci_cd_and_agentic_pipelines/antigravity_guardrail_evolution_knowledge.md).
+
 ## Current Integration Focus: Antigravity Runtime Telemetry & 14-Layer Prompt Lifecycle (2026-11-28)
 
 Forensic audit of 238 historical conversations (July–November 2026) mapping the decoupled client-server boundary, model snapshot evolution (`gemini-3.8-flash-high`, `gemini-4-hydrogen`), and prefix caching economics. Proved 96.3% cache hit ratio across 1.04B cache-read tokens in Nov 2026, audited desktop changelogs (v2.35–v2.36), and proved server-side origin of copyright/piracy guardrails. Persistent observability suite deployed in scratch telemetry toolkit. See the [investigation](ci_cd_and_agentic_pipelines/antigravity_runtime_and_telemetry_investigation.md) and [durable knowledge](ci_cd_and_agentic_pipelines/antigravity_runtime_and_telemetry_knowledge.md).
