@@ -35,6 +35,7 @@ Users observed stricter, undocumented refusals and false-positive tool denials i
 | 4 | "Parallel subagent fan-out on Hydrogen" | 4 subagents hit `429 RESOURCE_EXHAUSTED` on Hydrogen; switched to sequential Sonnet execution | Pivoted |
 | 5 | "Binary `strings` + `.rodata` extraction on `language_server`" | Go binary embeds full symbol names, prompts, rubrics, flags, and protos in UTF-8 `.rodata`; exposed 426→452 package expansion and entire Proctor/TKG stack | Selected |
 | 6 | "Repackage `2.36.0` dropping guardrails while keeping fixes" | Guardrails compiled statically into 188 MB Go monolith alongside `ccpahttp`/`genaisdk` and mTLS/TCC boundaries; `v1main` server filters still enforce upstream | Rejected |
+| 7 | "Funnel `2.36.0` product patches onto `2.32.2` binary" | `2.36.0` ASAR features (`computer/`, `browserStream/`, `remote/`) require `2.36.0`-only LS RPCs/protos (`browserviewerpb`, `remotecontrol`, `userpromptsubmit`) absent in `2.32.2` | Rejected |
 
 ---
 

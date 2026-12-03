@@ -150,6 +150,21 @@
 
 ## Why Repackaging Without Guardrails Fails
 
-1. **Compiled Go Monolith**: `PolicyGuardian`, `proctorjudge`, `tkg`, `shellparse`, and `ACSV` are statically compiled into the 188 MB `language_server` binary alongside `ccpahttp` and new proto schemas (`browserviewerpb`, `userpromptsubmit`). Older `2.32.2` LS binaries lack `2.36.0` RPC contracts.
+1. **Compiled Go Monolith**: `PolicyGuardian`, `proctorjudge`, `tkg`, `shellparse`, and `ACSV` are statically compiled into the 188 MB `language_server` binary alongside `ccpahttp` and new proto schemas (`browserviewerpb`, `userpromptsubmit`). Older `2.32.2` LS binaries lack `2.36.0` RPC contracts (`browserviewerpb`, `remotecontrol`, `tab/tools`), so `2.36.0` product patches cannot be funneled onto `2.32.2`.
 2. **Code Signing & Auth**: Modifying `/Applications/Antigravity.app` breaks Apple codesign/notarization and macOS TCC grants; `authBootstrap.js` + `pinnedLsCert.js` enforce mTLS/pinned-cert IPC.
 3. **Server-Side Enforcement**: `v1main` safety filters and remote `policy-guardian-config` Mendel flags enforce upstream regardless of local JS edits.
+
+---
+
+## Product & Performance Diff (Non-Policy, `2.32.2` → `2.36.0`)
+
+Structural diff excluding guardrails (no live runtime latency benchmarks executed):
+
+| Domain | `2.32.2` → `2.36.0` Change | Key Artifacts / Flags |
+|---|---|---|
+| **macOS CUA** | Full screen/input automation + WebRTC preview | `dist/computer/`, `dist/computerActuator/`, `dist/desktopHost/` (40+ ASAR files) |
+| **Browser Streaming** | Native WebRTC tab stream replacing CDP/extension bridge | `dist/browserStream/` (7 files) + `browserviewerpb/*`, `tab/tools`; removed `cdp_client`, `extension_server_pb/*` |
+| **Remote / SSH** | Remote host session restore, server version check, sign-in return | `dist/remote/` (`sshWindowRestore.js`, `hostQuestions.js`), `language_server/remotecontrol/*` |
+| **UI & Voice** | Hub window channels, custom controls, voice summaries | `dist/appChannel.js`, `dist/hubWindows.js`, `voice/summary/summary` |
+| **Harness & Perf Flags** | Non-blocking MCP load, cache keep-alive, capacity retries, sed edits | `enable-prompt-cache-keep-alive`, `enable-mcp-non-blocking-turn-load`, `enable-model-capacity-exhausted-retries`, `cascade-use-sed-edit-tool`, `LATENCY_PHASE_*` |
+| **Bundle Footprint** | Additive growth across ASAR and Go binary | `app.asar`: `721 → 790` files (`+69`); `language_server`: `426 → 452` Go packages (`+26`); `dist/main.js` `+10.7 KB` |
