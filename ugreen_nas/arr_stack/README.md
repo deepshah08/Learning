@@ -86,3 +86,23 @@ Applied across all Quality Profiles in both Radarr and Sonarr:
 * **Raspberry Pi 5 Cleanup**: All 8 media containers and 5.07GB of unused Docker images deleted from `192.168.1.92`.
 * **Reclaimed Pi 5 Storage**: 101GB free space (10% utilization).
 * **Dedicated Role**: Raspberry Pi 5 is 100% dedicated to **Pi-hole v6** whole-home DNS filtering and high availability.
+
+---
+
+## 5. Known Bugs, Network Incidents & qBittorrent Hardening
+
+### SEV-1 Incident: AT&T BGW620 NAT Exhaustion from Port-Forwarded BitTorrent & DHT (2026-12-03)
+* **Issue**: All LAN/Wi-Fi clients (`Mac`, `Pixel 9 Pro XL`, work Mac) experienced severe network degradation (`2,500–3,100 ms` latency, `33–60%` packet loss to `1.1.1.1` and `192.168.1.80`) while ISP-to-gateway speedtests in AT&T Smart Home Manager still reported full speed.
+* **Root Cause**:
+  1. Port-forwarding `TCP 6881 → 192.168.1.80` on the AT&T BGW620 (`apphosting.ha`) combined with `max_connec: 300` and `dht: True` (`347+` UDP nodes) flooded the BGW620's NAT/session table.
+  2. Even after removing `TCP 6881` and capping `max_connec: 100`, restarting `qbittorrent` with `dht: True` immediately spiked `1.1.1.1` latency to `996 ms` (`max 1,580 ms`) due to startup DHT UDP bursts across restored torrents.
+  3. Additionally, torrents started with `force_start: true` (`forcedUP`) bypass `max_ratio: 1` and continue seeding past `1:1` (observed at `13.11` and `10.82` ratio) until `force_start` is explicitly cleared.
+* **Fix Applied (Verified No-VPN Safe Baseline)**:
+  * Removed `qBittorrent` (`TCP 6881`) port forward from AT&T BGW620 (`http://192.168.1.254/cgi-bin/apphosting.ha`) and set `upnp: false`.
+  * Disabled `dht: false` and `lsd: false` in qBittorrent.
+  * Enforced `bittorrent_protocol: 1` (TCP-only), `encryption: 1` (Require), `max_connec: 100`, `max_connec_per_torrent: 25`, `max_uploads: 8`, `max_active_uploads: 2`, `max_active_torrents: 5`, `up_limit: 2097152` (2 MB/s).
+  * Enforced `max_ratio_enabled: true`, `max_ratio: 1`, `max_ratio_act: 0` (stop on 1:1) and cleared `force_start` on completed torrents.
+  * **Verified Recovery**: `1.1.1.1` dropped from `2,758 ms` (`33%` loss) to `34–197 ms` (`0%` loss); `192.168.1.80` dropped from `3,125 ms` (`60%` loss) to `37–125 ms` (`0%` loss).
+* **Operational Takeaways**:
+  * **Sequential Viewing**: Grabbing individual 1080p episodes (`S05E01`–`S05E08`) with `seq_dl` + `firstLastPiecePrio` allows Sonarr to import Episode 1 into Plex immediately rather than blocking on a multi-GB season pack.
+  * **High-Throughput Without NAT Exhaustion**: Never open `TCP 6881` directly on the AT&T BGW620. If unfirewalled `50+ MB/s` torrenting + ISP privacy is required, route `qbittorrent` through a **Gluetun (WireGuard) VPN container** (`network_mode: "service:gluetun"`) with a port-forwarding VPN provider—the gateway only sees **1 single WireGuard UDP session** instead of hundreds of peer NAT entries.
