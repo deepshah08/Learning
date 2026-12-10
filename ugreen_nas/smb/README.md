@@ -61,3 +61,28 @@
 The Samba daemon (`/etc/samba/smbglb.conf` & `/etc/samba/smbcustom.conf`) is configured with:
 * `vfs objects = catia fruit streams_xattr`: Eliminates `.DS_Store` and `._*` AppleDouble file clutter while enabling fast native macOS metadata searches and Finder icon previews.
 * `server max protocol = SMB3`: Maximizes read/write throughput across 2.5GbE LAN.
+
+---
+
+## 5. Known Bugs, Quirks & Resolved Solutions
+
+### Cross-User Home Directory Read/Traverse Access Blocked by UGOS `ugacl` & POSIX `group::---` (2026-12-09)
+- **Issue**: `ssh nas` (connecting as `Deep Shah`) received `Permission denied` when accessing `/volume1/@home/pranalishah/Photos/` and `Photos-1-001/`, causing `pranali_pipeline_processor.py` (`find ... 2>/dev/null`) to silently return `0` candidates. Standard `setfacl` and `chmod o+x` did not restore access.
+- **Root Cause**:
+  1. **POSIX Group-Before-Other Evaluation**: `/volume1/@home/pranalishah` is owned by `pranalishah:admin` with `group::---`. Because `Deep Shah`'s primary group is `admin` (`gid=10`), POSIX evaluates `group::---` before `other::--x` and denies directory traversal (`x`).
+  2. **UGOS Pro `ugacl` Kernel Module**: `/volume1` is mounted with `ugacl` (`btrfs ... ugacl`), UGOS Pro's custom NTFS-style RichACL module managed by `/usr/bin/ugacltool`, which overrides standard POSIX `setfacl` entries.
+- **Fix Applied**:
+  ```bash
+  # 1. Grant group (admin) traverse permission on parent home directory
+  sudo chmod g+x /volume1/@home/pranalishah
+
+  # 2. Grant inherited read+traverse UGOS ACLs (-fd- = file + directory inherit)
+  sudo /usr/bin/ugacltool add /volume1/@home/pranalishah/Photos "user:Deep Shah:allow:r-x---a-R-c--:-fd-"
+  sudo /usr/bin/ugacltool add /volume1/@home/pranalishah/Photos/Photos-1-001 "user:Deep Shah:allow:r-x---a-R-c--:-fd-"
+  ```
+- **Revert Command**:
+  ```bash
+  sudo /usr/bin/ugacltool del_one /volume1/@home/pranalishah/Photos 0
+  sudo /usr/bin/ugacltool del_one /volume1/@home/pranalishah/Photos/Photos-1-001 0
+  sudo chmod g-x /volume1/@home/pranalishah
+  ```
