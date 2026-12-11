@@ -3,9 +3,9 @@
 > **Status**: 🟢 **Operational & Production Verified**  
 > **Host**: OrigiMagic Aurora A3 (`192.168.1.111:5555`)  
 > **Container**: `redroid-pixel1` (Pixel 1 Sailfish `QP1A.191005.007.A3`)  
-> **Daily Rate Budget**: **5.00 GiB / day** (Baseline, Dynamic Burst Supported)  
-> **Central Inventory DB**: `/opt/redroid/config/media_sync_inventory.db`  
-> **Last Verified**: 2026-11-13  
+> **Daily Rate Budget**: **5.00 GiB / run per account** (`08:00 PT` Deep, `20:00 PT` Pranali)  
+> **Central Inventory DBs**: `/opt/redroid/config/media_sync_inventory.db` (Deep) · `/opt/redroid/config/pranali_media_sync_inventory.db` (Pranali)  
+> **Last Verified**: 2026-12-10  
 
 ---
 
@@ -147,3 +147,45 @@ To back up all personal media residing across your NAS to your main Google Photo
    Drop folders or symlink catalogs on the NAS into `/volume2/docker/redroid/inbox/`.
 4. **Autonomous Pacing**:
    The automated worker runs nightly at `03:30 UTC` (or on demand via `daily-batch-uploader.sh`), processing up to 5.0 GB per day of genuinely new photos while instantly discarding any duplicates without quota penalty.
+
+---
+
+## 🔀 6. Partitioned Multi-Account Architecture (Current & Eventual Design)
+
+> **Last Verified**: 2026-12-10  
+> **Live Cycle Test**: `A (Deep) -> Switch -> B (Pranali) -> Switch -> A (Deep)` — **PASS** (`0 bytes` quota charged, `DCIM/Camera=0` after every step)
+
+### A. Current Production Design: Strict 1-to-1 Partitioned Time-Slicing (Single Container)
+
+To guarantee zero cross-account contamination and preserve the physical Pixel 1 donor identity (`FA6AN0302845`) + aged GMS sessions (`accounts_de.db`, `gphotos1.db`, `gphotos2.db`), Aurora runs **one** hardened `redroid-pixel1` container orchestrated by `/opt/redroid/scripts/partition_orchestrator.py`:
+
+| Partition | Account | Active DB | Rate Limiter | Inventory DB & Manifest | NAS Sources | Schedule (`America/Los_Angeles`) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`deep`** | `humananimal.ds@gmail.com` (ID `1`) | `gphotos1.db` | `rate_limiter.py` (**5.00 GiB/day**) | `media_sync_inventory.db` · `uploaded_manifest.txt` | `/volume1/@home/Deep Shah/...`, `/volume1/DP/...`, `/volume1/yellowstone/...` | `08:00 AM PT` (`redroid-deep-uploader.timer`) |
+| **`pranali`** | `pranali.p.shah01@gmail.com` (ID `2`) | `gphotos2.db` | `pranali_rate_limiter.py` (**5.00 GiB/day**) | `pranali_media_sync_inventory.db` · `pranali_uploaded_manifest.txt` | `/volume1/@home/pranalishah/Photos/Photos-1-001` | `08:00 PM PT` (`redroid-pranali-uploader.timer`) |
+
+#### Safety Gates Enforced by `partition_orchestrator.py`:
+1. **Exclusive Serialization**: Acquires `flock` on `/opt/redroid/scripts/partition_orchestrator.lock` so Deep and Pranali runs can never overlap.
+2. **Hard Pre-Switch `DCIM/Camera` Gate**: Refuses to switch accounts (`exit 2`) if `/opt/redroid/data/media/0/DCIM/Camera` contains any non-dotfile media.
+3. **Atomic 3-XML Account Switch**: Force-stops Google Photos (`am force-stop`), updates `backup_prefs_account_id` (`photos.backup.backup_prefs.xml`), `account_id` (`phenotype_account_file.xml`), and `key.active-account-key` (`accounts.xml`), then relaunches `HomeActivity`.
+4. **Processor-Level Isolation Guard**: Both `pipeline_processor.py` (`gphotos1.db`) and `pranali_pipeline_processor.py` (`gphotos2.db`) run `verify_account_isolation()` on startup and abort immediately on DB mismatch.
+
+---
+
+### B. Trade-Off Analysis & Contrary Review Findings (Why Time-Slicing Won for Now)
+
+A red-team review of running **two simultaneous ReDroid containers** (`redroid-pixel1` + `redroid-pixel1-pranali`) identified four critical risks:
+1. **Cold `/data` Enrollment Risk**: Booting a fresh `/data_pranali` in 2026 as a 2019 Pixel 1 (`QP1A.191005.007.A3`) on `x86_64` + `libndk_translation` faces stricter Play Integrity checks, risks a Play Store auto-update race before `finsky.xml` pins Google Photos, and discards Pranali's aged `gphotos2.db` (`22,294` items).
+2. **Cloned `GSF ID` / `android_id` Split**: Cloning `/opt/redroid/data` without resetting `com.google.android.gsf` / `android_id` causes two live containers to report the same `GSF ID` with different `ro.serialno` / `IMEI` values.
+3. **`eth0` vs `wlan0` & Synthetic IDs**: Docker `mac_address` only sets L2 `eth0` (never seen by Google Cloud), while Android/GMS inspects `wlan0` and `ConnectivityManager` transport type.
+4. **Duty-Cycle Math**: 5–10 GB/day requires ~10–17 minutes out of 1,440 minutes/day (<1.2% duty cycle), making two 24/7 Android kernels unnecessary overhead while one physical donor identity suffices.
+
+---
+
+### C. Eventual Target Design: Dual-Container Isolation Plan
+
+When transitioning to **two simultaneous containers** (`redroid-pixel1` + `redroid-pixel1-pranali`), all four mitigations are required:
+1. **Kernel Binder & Privilege Isolation**: Update `binderfs.service` to allocate `binder2`, `hwbinder2`, `vndbinder2` via `/dev/binderfs/binder-control` (`BINDER_CTL_ADD` ioctl); drop `privileged: true` in `docker-compose.yml` in favor of explicit `devices:` mounts; expose Container 2 on ADB port `5556`; keep `gpu.mode=guest` to avoid `/dev/dri/renderD128` Mesa shader-cache lock contention.
+2. **Aged `gphotos2.db` + Clean GSF Reset**: Clone `/opt/redroid/data` $\to$ `/opt/redroid/data_pranali` (preserving `finsky.xml` auto-update pin and `gphotos2.db`), then clear `com.google.android.gsf` + reset `android_id` in `data_pranali` and complete one interactive 2FA login via `scrcpy`.
+3. **Distinct Device Identity**: Assign a unique Pixel 1 serial (`FA6AN03...`), Luhn-valid TAC IMEI (`35308608...`), and distinct `mac_address` (`40:4e:36:...`) — or pair with a second retired physical Pixel 1 donor.
+4. **`/dev/shm` Mutex**: Keep `flock` serialization around `/dev/shm/redroid_staging` (`7.3 GB` tmpfs ceiling) so concurrent batches never hit `ENOSPC`.
