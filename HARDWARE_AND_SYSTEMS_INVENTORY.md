@@ -107,7 +107,7 @@
 | Service | Port | Endpoint | Status | Verified Functionality |
 | :--- | :--- | :--- | :--- | :--- |
 | **OpenSSH Management** | `22` | `ssh deepshah08@192.168.1.155` | 🟢 **Production** | Port 22 OpenSSH server daemon (ControlMaster persistent target) |
-| **LLM Inference Engine** | `8000` | `http://192.168.1.155:8000` | 🟢 **Production** | `llm-engine.service` running `Qwen3.6-35B-A3B-IQ3_M.gguf` with **32,768 (32k) context**, Flash Attention 2 (`-fa on`), pinned CPU cores 0-17 (`-t 18`), bounded reasoning (`--reasoning-budget 250`), 17.5 GiB resident RAM, 12.0 GiB buffer, 0 swap paging |
+| **LLM Inference Engine** | `8000` | `http://192.168.1.155:8000` | 🟢 **Production** | `llm-engine.service` (`llama-b13358`) running `Qwen3.6-35B-A3B-IQ3_M.gguf` with **65,536 (64k) `q8_0` KV context**, Flash Attention 2 (`-fa on`), pinned CPU cores 0-17 (`-t 18`), bounded reasoning (`--reasoning-budget 250`), ~18 GiB resident RAM, 12.0 GiB available, 0 swap paging |
 | **Autonomous Agent Daemon** | Daemon | `/home/deepshah08/workspace/tasks/pending` | 🟢 **Production** | `unattended-agent.service` running native Rust daemon `unattended-agent-rs` (2.0 MiB RAM), kernel `inotify` queue, ephemeral `/dev/shm` tmpfs builds, zero NVMe churn |
 
 ---

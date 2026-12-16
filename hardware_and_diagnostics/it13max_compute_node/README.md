@@ -1,11 +1,11 @@
 # ⚡ Node 3: GEEKOM IT13 Max — Dedicated 24/7 Coding LLM Engine
 
 > Dedicated 24/7 Large-Model Coding Inference Engine and Autonomous Agent Daemon.
-> Upgraded to **Qwen 3.6-35B-A3B-IQ3_M** with **32,768 (32k) context window**.
+> Upgraded to **Qwen 3.6-35B-A3B-IQ3_M** (`llama-b13358`) with **65,536 (64k) `q8_0` KV context window**.
 > The legacy capture stack (Paperless, Qdrant, Caddy) was fully migrated to the **OrigiMagic Aurora A3** (`192.168.1.111`).
 >
-> **Last reviewed**: 2026-11-01
-> **Status**: 🟢 **Production** (32k Context Active | 0 Swap Paging | 12.0 GiB Headroom | 0% NVMe Wear)
+> **Last reviewed**: 2026-12-15
+> **Status**: 🟢 **Production** (64k Context Active | 0 Swap Paging | 12.0 GiB Headroom | 0% NVMe Wear)
 
 The paired MDS documents capture the implementation journey and current design
 rationale: [investigation](./it13max_investigation.md) ·
@@ -30,7 +30,7 @@ flowchart TD
     end
 
     subgraph ComputeNode ["🚀 Tier 3: Dedicated 24/7 Coding LLM Engine"]
-        IT13["GEEKOM IT13 Max Mini PC<br/>• Intel Core Ultra 9 185H (16C / 22T)<br/>• 32GB DDR5 RAM (Dual-Channel 4800 MT/s)<br/>• 1TB Gen4 NVMe (861 GB Free | 0% Wear)<br/>• Qwen 3.6-35B-A3B-IQ3_M (32k Context)<br/>• IP: 192.168.1.155 (it13max)<br/>• llm-engine.service (:8000)<br/>• unattended-agent-rs (2.0 MiB RAM)"]
+        IT13["GEEKOM IT13 Max Mini PC<br/>• Intel Core Ultra 9 185H (16C / 22T)<br/>• 32GB DDR5 RAM (Dual-Channel 4800 MT/s)<br/>• 1TB Gen4 NVMe (861 GB Free | 0% Wear)<br/>• Qwen 3.6-35B-A3B-IQ3_M (64k q8_0 KV, b13358)<br/>• IP: 192.168.1.155 (it13max)<br/>• llm-engine.service (:8000)<br/>• unattended-agent-rs (2.0 MiB RAM)"]
     end
 
     subgraph WorkloadNode ["⚙️ Tier 4: Background Workload & OCR Vault"]

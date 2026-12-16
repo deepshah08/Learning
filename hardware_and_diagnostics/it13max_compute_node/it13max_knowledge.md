@@ -133,7 +133,7 @@ add hooks, or solicit radar labels just to create a pilot.
 | Maintenance cannot drain or restore validation fails | Keep explicit maintenance/recovery state; do not overwrite live state from a test bundle |
 | Small or biased evaluation corpus | Do not claim personal-use model accuracy or promote a specialist |
 
-## 2026 Dedicated 24/7 Coding Engine Architecture (32k Context)
+## 2026 Dedicated 24/7 Coding Engine Architecture (64k Context, `q8_0` KV)
 
 > **Architectural Transition**: The legacy capture and administration stack (Paperless-ngx, Changedetection, Caddy, Qdrant) was migrated completely to the **OrigiMagic Aurora A3** (`192.168.1.111`). The **GEEKOM IT13 Max** is now 100% dedicated to large-model coding inference and autonomous agent execution.
 
@@ -145,13 +145,13 @@ flowchart TD
 
     subgraph IT13Max ["🚀 GEEKOM IT13 Max (192.168.1.155)"]
         subgraph SystemD ["SystemD Daemons"]
-            LLMEngine["llm-engine.service (:8000)<br/>• Qwen 3.6-35B-A3B-IQ3_M (16.56 GiB)<br/>• 32,768 Context Window (-c 32768 -np 1)<br/>• Flash Attention 2 (-fa on)<br/>• Pinned Cores 0-17 (-t 18)<br/>• Bounded Reasoning (--reasoning-budget 250)"]
+            LLMEngine["llm-engine.service (:8000)<br/>• Qwen 3.6-35B-A3B-IQ3_M (16.56 GiB)<br/>• 65,536 Context Window (-c 65536 -np 1)<br/>• Quantized KV Cache (-ctk q8_0 -ctv q8_0)<br/>• Flash Attention 2 (-fa on)<br/>• Pinned Cores 0-17 (-t 18)<br/>• Bounded Reasoning (--reasoning-budget 250)"]
             AgentDaemon["unattended-agent.service<br/>• Native Rust Daemon (2.0 MiB RAM)<br/>• Inotify Queue Watcher"]
         end
 
         subgraph MemoryPool ["32 GB DDR5 Memory Pool"]
             Weights["Static Weights: 16.56 GiB (IQ3_M)"]
-            KVCache["32k Dynamic KV Cache: ~5.20 GiB (MLA FP16)"]
+            KVCache["64k Dynamic KV Cache: ~5.20 GiB (MLA q8_0)"]
             FreeRAM["OS & Headroom Buffer: ~12.0 GiB (0 Swap Paging)"]
         end
 
@@ -178,14 +178,14 @@ flowchart TD
 
 | Service | Binary / Unit Path | Core Configuration | Resource Allocation |
 | :--- | :--- | :--- | :--- |
-| **LLM Inference Server** | `llama-server` (b12024)<br/>`/etc/systemd/system/llm-engine.service` | `taskset -c 0-17 llama-server -m models/Qwen3.6-35B-A3B-IQ3_M.gguf -c 32768 -np 1 -fa on -t 18 -b 2048 -ub 512 --host 0.0.0.0 --port 8000 --load-mode mlock --reasoning-budget 250` | **17.5 GiB Resident RAM**<br/>Leaves 12.0 GiB buffer<br/>`si: 0, so: 0` (0 bytes swap) |
+| **LLM Inference Server** | `llama-server` (b13358)<br/>`/etc/systemd/system/llm-engine.service` | `taskset -c 0-17 /home/deepshah08/infra/llm-server/llama-b13358/llama-server -m /home/deepshah08/models/Qwen3.6-35B-A3B-IQ3_M.gguf -c 65536 -ctk q8_0 -ctv q8_0 -np 1 -fa on -t 18 -b 2048 -ub 512 --host 0.0.0.0 --port 8000 --load-mode mlock --reasoning-budget 250` | **~18 GiB Resident RAM**<br/>Leaves 12.0 GiB buffer<br/>`si: 0, so: 0` (0 bytes swap) |
 | **Autonomous Agent Daemon** | `unattended-agent-rs`<br/>`/etc/systemd/system/unattended-agent.service` | Native Rust event loop listening to `/home/deepshah08/workspace/tasks/pending/` via kernel `inotify` | **2.0 MiB Resident RAM**<br/>Runs in `/dev/shm` tmpfs |
 
-### Invariant Memory Budget (32k Context Window):
+### Invariant Memory Budget (64k Context Window, `q8_0` KV):
 
 $$\begin{aligned}
 \text{Static Model Weights (IQ3\_M)} & : 16.56\text{ GiB} \\
-\text{Dynamic 32k MLA KV Cache (FP16)} & : \approx 5.20\text{ GiB} \\
+\text{Dynamic 64k MLA KV Cache (q8\_0)} & : \approx 5.20\text{ GiB} \\
 \text{Runtime Activation Scratch Buffers} & : \approx 0.80\text{ GiB} \\
 \hline
 \mathbf{\text{Total Peak LLM Footprint}} & : \mathbf{\approx 22.56\text{ GiB}} \\

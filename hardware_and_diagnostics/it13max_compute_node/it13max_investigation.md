@@ -217,3 +217,34 @@ In Linux Kernel 7.0, Meteor Lake power management enters deep package C10 idle a
 
 - Confirmed zero hardware defects. User approved running on Ubuntu 26.04.1 LTS with Kernel 7.0.
 - All 8 Docker services (`it13-api`, `gateway`, `paperless-web`, `postgres`, `redis`, `qdrant`, `changedetection`, `fetch-proxy`) verified running and responsive.
+
+---
+
+## 11. 2026-12-15 Late-2026 Model Challenger Evaluation, `b13358` Upgrade & 64k `q8_0` KV Cache Optimization
+
+> **Context**: Re-evaluated the `Qwen 3.6-35B-A3B-IQ3_M` production baseline against late-2026 open-weight MoE challengers (`Qwen4-35B-A3B`, `GLM-4.7-Flash`, `Inkling-2-Mini`) and upgraded `llama.cpp` (`b12024` $\to$ `b13358`) with quantized KV cache (`-ctk q8_0 -ctv q8_0`).
+
+### 11.1 `llama.cpp` `b13358` + 64k `q8_0` KV Cache Upgrade
+
+| Configuration | `pp512` (`llama-bench`) | `tg128` (`llama-bench`) | 4-Gate Time & Speed | RAM / Swap | 4-Gate Result |
+|---|---|---|---|---|---|
+| **Baseline (`b12024`, 32k FP16 KV)** | `82.60 t/s` | `12.20 t/s` | `244.61s` (`11.19 t/s` total / `10.23 t/s` decode) | `17.5 GiB` / `0` swap | ✅ **4/4 Passed** |
+| **Upgraded (`b13358`, 64k `q8_0` KV)** | **`89.95 t/s`** (+8.9%) | **`13.26 t/s`** (+8.7%) | **`211.91s`** (**`11.92 t/s`** total / `10.78 t/s` decode) | `18 GiB` (`12 GiB` avail) / `0` swap | ✅ **4/4 Passed** |
+
+* **Key Finding:** Upgrading to `b13358` yielded an immediate ~8.7% raw generation speedup, and adding `-ctk q8_0 -ctv q8_0` doubled the context window from `32,768` to **`65,536` (64k)** inside the exact same `~18 GiB` RAM envelope (`12 GiB` free headroom, `si: 0, so: 0`).
+
+### 11.2 4-Way Challenger Showdown (`b13358`, `-t 18 -fa on`)
+
+| Model | Size | `llama-bench` (`pp512` / `tg128`) | 4-Gate Time & Speed | 4-Gate Result | RAM / Swap |
+|---|---|---|---|---|---|
+| **`Qwen3.6-35B-A3B-IQ3_M`** *(64k `q8_0` KV)* | `16.56 GiB` | **`89.95`** / `13.26 t/s` | **`211.91s`** (**`11.92 t/s`**) | ✅ **4/4 Passed** | `18 GiB` / `0` swap |
+| **`GLM-4.7-Flash-UD-Q4_K_XL`** *(64k `q8_0` KV)* | `16.31 GiB` | `68.01` / **`13.90 t/s`** | `333.40s` (`8.69 t/s`) | ❌ **Failed Gate 3** (container failed `/healthz`) | `19 GiB` / `0` swap |
+| **`Qwen4-35B-A3B-UD-IQ3_S`** *(32k `mmap`)* | `27.75 GiB` | `70.50` / `11.35 t/s` | `403.75s` (`10.10 t/s`) | ❌ **Failed Gate 1** (2/6 files extracted) | `20.8 GiB` RSS / `0` swap |
+| **`Inkling-2-Mini-UD-Q4_K_M`** *(64k `q8_0` KV)* | `15.46 GiB` | `31.37` / `6.90 t/s` | `702.94s` (`5.82 t/s`) | ❌ **Failed Gate 1** (3/6 files extracted) | `18 GiB` / `0` swap |
+
+### 11.3 Architectural Root Causes (Why Newer Models Lost on 32 GB DDR5 CPU)
+
+1. **`Qwen4-35B-A3B` (`engram` Table Bloat):** `Qwen4-35B-A3B` adds a 20.5B-value per-layer n-gram (`engram`) embedding table (`10.73 GiB` even at `IQ4_NL`), inflating `UD-IQ3_S` to `27.75 GiB` (`bartowski` `IQ3_M` is `29.30 GiB`). On a 30 GiB usable host, this breaks `mlock`, forces `mmap`, and slows CPU inference while emitting verbose output (`3,845` tokens) that missed 5/6 files at Gate 1.
+2. **`Inkling-2-Mini` (Looped Transformer Compute Overhead):** Re-running middle layers multiple times per token halves CPU generation speed (`6.90 t/s` `tg128`, `5.82 t/s` sustained) and exhausted the output budget (`3,841` tokens) before emitting `app/main.py`, `Dockerfile`, and `requirements.txt`.
+3. **`GLM-4.7-Flash` (Sustained Throughput & Gate 3 Regression):** Despite `13.90 t/s` `tg128` in short bursts, sustained generation dropped to `8.69 t/s` (`333.40s`) and its generated FastAPI/Docker container failed the Gate 3 `/healthz` check.
+4. **Conclusion:** `Qwen3.6-35B-A3B-IQ3_M` remains the Goldilocks architecture for 32 GB DDR5-4800 (`35.5B` knowledge, `~3B` active, no `engram` table, no looped passes, concise `2,284`-token 6-file synthesis). `llm-engine.service` was permanently updated to `llama-b13358` with `-c 65536 -ctk q8_0 -ctv q8_0`.
