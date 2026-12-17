@@ -248,3 +248,38 @@ In Linux Kernel 7.0, Meteor Lake power management enters deep package C10 idle a
 2. **`Inkling-2-Mini` (Looped Transformer Compute Overhead):** Re-running middle layers multiple times per token halves CPU generation speed (`6.90 t/s` `tg128`, `5.82 t/s` sustained) and exhausted the output budget (`3,841` tokens) before emitting `app/main.py`, `Dockerfile`, and `requirements.txt`.
 3. **`GLM-4.7-Flash` (Sustained Throughput & Gate 3 Regression):** Despite `13.90 t/s` `tg128` in short bursts, sustained generation dropped to `8.69 t/s` (`333.40s`) and its generated FastAPI/Docker container failed the Gate 3 `/healthz` check.
 4. **Conclusion:** `Qwen3.6-35B-A3B-IQ3_M` remains the Goldilocks architecture for 32 GB DDR5-4800 (`35.5B` knowledge, `~3B` active, no `engram` table, no looped passes, concise `2,284`-token 6-file synthesis). `llm-engine.service` was permanently updated to `llama-b13358` with `-c 65536 -ctk q8_0 -ctv q8_0`.
+
+---
+
+## 12. 2026-12-16 Agent Factory Environment, Web/PDF/OCR Pipeline, MCPs & Benchmarks
+
+> **Context**: Evolved `it13max` from a single-file Rust task runner (`unattended-agent-rs`) into a full multi-file, tool-calling, MCP-connected, compaction-aware Agent Factory (`agent_factory_env`) with Antigravity-grade web/PDF/OCR retrieval and closed-loop `gemini_review` quality gates.
+
+### 12.1 `unattended-agent-rs` Hardening (`/home/deepshah08/infra/unattended-agent-rs/src/main.rs`)
+
+* **Root Cause Found:** Single-module tasks (`task_agent_factory_v1`) failed when `test_suite.py` exceeded `max_tokens: 3072`, leaving an unclosed ```` ```python ```` fence on line 1; Reflexion only patched `core_module.py` and deleted `/dev/shm` artifacts on failure.
+* **Fixes Applied:**
+  1. Bumped `max_tokens` (`3072` $\to$ `8192`) and HTTP timeout (`300s` $\to$ `600s`).
+  2. Hardened `extract_code()` to strip leading/trailing markdown fences even when a closing fence is missing.
+  3. Added `test_suite.py` `SyntaxError`/`IndentationError` detection in Phase 3 Reflexion.
+  4. Preserved failed `/dev/shm` workspaces to `/home/deepshah08/workspace/tasks/failed/<id>_artifacts/` before tmpfs cleanup.
+
+### 12.2 Multi-File Agent Factory (`agent_factory_env`) & Web/PDF/OCR Stack
+
+* **Isolated Runtime:** Python 3.14 `.venv` at `/home/deepshah08/workspace/agent_factory_env/.venv` (bootstrapped via `--without-pip` + `get-pip.py`, zero host `apt` mutations).
+* **Multi-Engine Search & Scraping:**
+  * Deployed `it13-searxng` Docker (`searxng/searxng:latest`, `--memory=256m`, `127.0.0.1:8888:8080`, `json` format enabled) with DuckDuckGo HTML fallback.
+  * Clean HTML-to-Markdown extraction via `trafilatura` + `html2text` fallback and SSRF private-IP guard (`web_tools_net.py`).
+  * **Mandatory PDF $\to$ Markdown Rule:** `pdf_tools.py` (`pymupdf`) converts PDFs to `<workspace>/artifacts/pdfs/<slug>.md`, extracting all hyperlinks and embedded images, and decodes images via `image_tools.py` (`Pillow` + `rapidocr-onnxruntime` + `opencv-python-headless`, avoiding `libGL.so.1` on headless Ubuntu).
+* **Amdahl's Law Trade-Off (Python vs. Rust):** At `~11.9 t/s`, a 2,000-token LLM turn takes `~168,000 ms` vs `~5–20 ms` for Python orchestration (`<0.02%`); Rust remains reserved for 24/7 idle daemons (`unattended-agent-rs` at `1.1–2.0 MiB` RAM).
+
+### 12.3 Project Benchmarks & Harness Fixes Uncovered
+
+| Project | Outcome & Metrics | Bugs / Harness Gaps Uncovered & Fixed |
+|---|---|---|
+| **#2: `homelab_watchdog`** (`/dev/shm/homelab_watchdog`) | **27/27 `pytest` passed** (`0.71s`), `cli --mock --json` ok; `22m 40s` total (`t1` `91s`, `t2` `308s`, `t3` `267s`, `t4` `693s`), `0` compactions | Caught unused `alert_mgr` (`F841`), unused imports (`F401`), `0.0` vs `None` cooldown sentinel, and wrong real-probe ports $\implies$ added **`ruff 0.17.7` (`gate_4_ruff`)**, `ARCHITECTURE.md` + AST symbol-map injection, and mandatory closed-loop `gemini_review` |
+| **#3: `local_code_rag`** (`/home/deepshah08/workspace/projects/local_code_rag`) | **30/30 `pytest` passed** (`0.09s`), `ruff` clean, live MCP `search_code` ok (`_rrf_score` hits) | 1. 28 tool schemas triggered `llama-server` `400 failed to parse grammar` $\implies$ added `_sanitize_schema()` + scoped `CORE_CODING_TOOLS` (7 tools)<br>2. `4096` `max_tokens` truncated 16KB `write_file` (`500`) $\implies$ `max_tokens: 8192` + `500` recovery<br>3. Added `PROGRESS.md` resume + `600s` `ReadTimeout` retry<br>4. Fixed `gemini_review` args (`content`/`focus`) & snippet cap (`4k` $\to$ `12k`)<br>5. Fixed non-external-content FTS5 `DELETE FROM symbols_fts WHERE rowid = old.ROWID` & `CODE_RAG_DB` env var |
+
+### 12.4 Teacher–Student Convergence Loop (`distill_traces.jsonl`)
+
+* `orchestrator.py` now records `(student_code, teacher_review, gates_before_ok, fixed_code, gates_after_ok)` into `/home/deepshah08/workspace/agent_factory_env/distill_traces.jsonl` whenever `run_final_review()` triggers a `__review_fix__` round, building a verified SFT/DPO corpus for future cloud QLoRA distillation back to `IQ3_M` GGUF.

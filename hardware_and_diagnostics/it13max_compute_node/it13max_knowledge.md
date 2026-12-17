@@ -234,6 +234,28 @@ EOF"
 | **Operating System** | Ubuntu Server 26.04.1 LTS | Linux Kernel `7.0.0-38-generic`. Package updates managed via standard APT. |
 | **Power LED Behavior** | Headless S0ix Idle Breathing | In Linux 7.0, Meteor Lake enters deep package C10 idle and powers down the display engine (D3cold) when running headless. The GEEKOM Embedded Controller (EC) pulses/flickers the front power LED. This is a benign, expected power-saving indicator and does not signify hardware fault. |
 
+## Agent Factory Environment, MCP Stack & Quality Gates (2026-12-16)
+
+| Component | Location / Endpoint | Purpose & Verified State |
+|---|---|---|
+| **Agent Factory Runtime** | `/home/deepshah08/workspace/agent_factory_env/` (`.venv`) | Compaction-aware multi-file DAG orchestrator (`run_factory.py`), `KeepaliveMonitor`, scoped 7-tool coding loop, `PROGRESS.md` resume, `11/11` `pytest` passing |
+| **SearXNG Search** | `it13-searxng` Docker (`127.0.0.1:8888`, `256m` cap) | Multi-engine JSON search (`web_search`) with DuckDuckGo HTML fallback |
+| **Web / PDF / OCR** | `web_tools.py`, `pdf_tools.py`, `image_tools.py` | `trafilatura` HTML-to-Markdown, mandatory PDF-to-Markdown (`pymupdf` hyperlinks + images), CPU OCR (`rapidocr-onnxruntime` + `opencv-python-headless`) |
+| **MCP Servers (`18` tools)** | `mcp_config.json` (`chmod 600`) | `keenable` (`11` tools via `keenable_mcp_bridge.py`), `gemini-architect` (`4` tools via `gemini_mcp_server.py`), `code-rag` (`3` tools via `local_code_rag`) |
+| **Synced Skills (`10`)** | `agent_factory_env/skills/*/SKILL.md` | `investigate-first`, `surgical-patch`, `safe-refactor`, `verify-and-stop`, `systems-optimizer`, `algo-optimizer`, `keenable-cli`, `gemini-architect`, `multi-file-build`, `web-research` |
+| **Verification Gates** | `agent_factory/gates.py` (`verify_gates`) | 4 deterministic gates: `gate_1_ast`, `gate_2_anti_churn` (`/volume1`, `/mnt/media-storage`), `gate_3_pytest`, `gate_4_ruff` (`ruff 0.17.7 --select F,E9`) |
+| **Closed-Loop Review** | `orchestrator.py` (`run_final_review`, default on) | Runs `gemini_review` (`content`/`focus`), auto-dispatches `__review_fix__` until `REVIEW_CLEAN`, logs `(student, review, fix)` to `distill_traces.jsonl` |
+
+```bash
+# Run Agent Factory tests on it13max
+ssh it13max "/home/deepshah08/workspace/agent_factory_env/.venv/bin/pytest -v /home/deepshah08/workspace/agent_factory_env/tests/test_agent_factory_env.py"
+
+# Run a multi-file DAG project with mandatory review gate
+ssh it13max "/home/deepshah08/workspace/agent_factory_env/.venv/bin/python /home/deepshah08/workspace/agent_factory_env/run_factory.py --workspace /dev/shm/my_proj --tasks-json /dev/shm/my_proj/tasks.json"
+```
+
+---
+
 ## Current Completion State
 
 - Goals 1–4 and 6 are deployed with acceptance evidence in the execution records.
