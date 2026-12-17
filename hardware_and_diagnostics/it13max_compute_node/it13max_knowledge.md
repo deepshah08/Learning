@@ -256,6 +256,8 @@ ssh it13max "/home/deepshah08/workspace/agent_factory_env/.venv/bin/python /home
 
 ---
 
+- **Retired/Purged Models:** `Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf` (`4.4 GiB`) was purged from `/home/deepshah08/models/` on `2026-12-16` (slower at `7.94 t/s` and weaker than `Qwen3.6-35B-A3B-IQ3_M`). `Qwen3.6-35B-A3B-IQ3_M.gguf` remains the sole production coding model (`803 GB` free on `/`).
+
 ## Current Completion State
 
 - Goals 1–4 and 6 are deployed with acceptance evidence in the execution records.
