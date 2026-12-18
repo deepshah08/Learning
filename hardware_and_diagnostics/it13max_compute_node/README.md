@@ -10,7 +10,8 @@
 The paired MDS documents capture the implementation journey and current design
 rationale: [investigation](./it13max_investigation.md) ·
 [durable knowledge](./it13max_knowledge.md) ·
-[10-project teacher–student curriculum](./IT13MAX_TEACHER_STUDENT_CURRICULUM.md).
+[Wave 1 curriculum (P01–P10)](./IT13MAX_TEACHER_STUDENT_CURRICULUM.md) ·
+[Wave 2 curriculum (P11–P30)](./IT13MAX_WAVE2_CURRICULUM.md).
 
 ---
 

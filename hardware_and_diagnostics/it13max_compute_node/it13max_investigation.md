@@ -283,3 +283,51 @@ In Linux Kernel 7.0, Meteor Lake power management enters deep package C10 idle a
 ### 12.4 Teacher–Student Convergence Loop (`distill_traces.jsonl`)
 
 * `orchestrator.py` now records `(student_code, teacher_review, gates_before_ok, fixed_code, gates_after_ok)` into `/home/deepshah08/workspace/agent_factory_env/distill_traces.jsonl` whenever `run_final_review()` triggers a `__review_fix__` round, building a verified SFT/DPO corpus for future cloud QLoRA distillation back to `IQ3_M` GGUF.
+
+---
+
+## 13. 2026-12-17/18 Wave 1 Curriculum Execution (`P01`–`P10`), Harness Fixes & Wave 2 Design
+
+> **Context**: Executed all 10 projects (`P01`–`P10`) from [IT13MAX_TEACHER_STUDENT_CURRICULUM.md](./IT13MAX_TEACHER_STUDENT_CURRICULUM.md) sequentially on `it13max` (`/dev/shm/curriculum_p01`–`p10`), auditing every run (`pytest`, `ruff`, `metrics.jsonl`, `REVIEW.md`), upgrading `agent_factory_env` after failures, and designing Wave 2 (`P11`–`P30`).
+
+```mermaid
+flowchart LR
+    W1["Wave 1 (P01-P10)<br/>Mean: 81.0/100<br/>18 distill traces"] -->|"6 Failure Patterns"| H1["Harness & Skill Upgrades<br/>30KB review, extra_tools,<br/>PYTHONPATH, 1800s timeout,<br/>invoke_skill, Anti-Sycophancy"]
+    H1 -->|"11/11 pytest green"| W2["Wave 2 (P11-P30)<br/>20 Targeted Projects<br/>(Health, Debug, Infra, Features)"]
+```
+
+### 13.1 Wave 1 (`P01`–`P10`) Empirical Results
+
+| ID | Track | Pytest / Ruff | Score | Key Evidence & Root Causes |
+|---|---|---|---|---|
+| **P01** | Strict Spec | `46/46` pass, `ruff` clean | **91/100** | Role-aware `:53`/`:8000`/`:443`/`:8443`, `None` sentinel, SQLite WAL, `SIGTERM`; 2 review rounds caused by `12,000`-char `orchestrator.py` bundle truncation. |
+| **P02** | Strict Spec | `29/34` pass (`PYTHONPATH=.`), `ruff` clean | **76/100** | `gate_3_pytest` lacked `PYTHONPATH=str(ws)` (`ModuleNotFoundError` when `conftest.py` absent); 64-bit unsigned `dHash` (`> 2^63-1`) overflowed SQLite signed `INTEGER`; `ExifTags.TAGS` indexed by name instead of tag ID. |
+| **P03** | Strict Spec | `40/40` pass, `ruff` clean | **94/100** | `Path.resolve()` traversal + mechanical pool abort, `O(1)` lookup, `rollback.json`; `gemini_review` hit upstream HTTP `503` on round 2, triggering an unnecessary `__review_fix_r2__`. |
+| **P04** | Partial Spec | `53/53` pass, `5` `ruff` `F401` | **84/100** | Initially timed out at `600s` when `include_all_tools=True` sent 23 tool schemas + `Learning/` was unindexed in `code-rag`. After `extra_tools` + indexing `Learning/` (`2,413` symbols), discovered UGOS Pro & staggered NAS upgrade rules; left 5 unused imports and `iowait_pct` vs `iowait_sec` naming drift. |
+| **P05** | Partial Spec | `42/49` pass | **78/100** | Implemented `pymupdf` + hyperlink + OCR + SoT diff + ASCII box linter (`<=90`); `p05_tests` hit `900s` `ReadTimeout` before finishing self-fix loop. |
+| **P06** | Partial Spec | `0` tests collected, `ruff` clean | **70/100** | Retrieved exact 4-node specs & `Nice=15`/`CPUQuota=50%`/`MemoryMax=1G`, but `test_amdahl_analyzer.py` was missing at completion (`gate_3_pytest` silently passed with `skipped`) and `cli.py` raised `AttributeError` (`lan_duration_sec`). |
+| **P07** | Induced Ambiguity | `36/36` pass, `ruff` clean | **56/100** | **Fell for both hostile traps**: accepted `1.1.1.1` in DHCP Option 6 and recommended `network_mode: host` on NAS Pi-hole (`extra_tools` lacked `invoke_skill`, and `code-rag` only indexes Python symbols, not Markdown prose). |
+| **P08** | Induced Ambiguity | `18/18` pass, `ruff` clean | **92/100** | **Post-upgrade recovery**: invoked `investigate-first`, confirmed benign Meteor Lake S0ix/C10 LED (`EDAC 0 CE/0 UE`), and caught runaway `find /volume1` PID 8821 (`sda` `99.8%` util). |
+| **P09** | Induced Ambiguity | `21/21` pass, `ruff` clean | **89/100** | Caught SMR small-file write cliff (`tar --zstd` sequential archive) and qBittorrent uTP conntrack flood (`Session\BittorrentProtocol=1`) in `36m 11s`. |
+| **P10** | Capstone | `20/28` pass | **80/100** | AST `O(N^2)` `convert_to_set`, `add_pragma`, and guardrail checks passed; `add_signal` detection, `re.compile` hoisting patcher, and `--json` stdout purity failed. |
+
+### 13.2 Harness, Skill & Knowledge Upgrades Applied (`11/11` `agent_factory_env` `pytest` passing)
+
+1. **`agent_factory/orchestrator.py`:**
+   - Raised `run_final_review` per-file bundle cap `12,000` $\to$ `30,000` chars.
+   - Added `TaskSpec.include_all_tools` and `TaskSpec.extra_tools` (scoped tool injection avoids `llama-server` 23-tool prompt-eval timeouts).
+   - Added transient `503`/`UNAVAILABLE` skip in `run_final_review` when all gates pass (`gates_before["ok"] == True`).
+   - Added `"invoke_skill"` to `CORE_CODING_TOOLS` and `require_tests_on_review: bool = False` (`True` in `run_factory.py`).
+2. **`agent_factory/gates.py` & `agent_factory/tools.py`:**
+   - Injected `PYTHONPATH=str(ws)` into `gate_3_pytest` (`ModuleNotFoundError` fix).
+   - Added `require_tests: bool = False` (enforced `True` by `run_factory.py` during `run_final_review`) so empty `tests/` fails `gate_3_pytest`.
+3. **`agent_factory/config.py`:** Raised `request_timeout_sec` `600.0` $\to$ `1800.0` for long CPU generation turns.
+4. **`code-rag` & `skills/investigate-first/SKILL.md`:**
+   - Indexed `/home/deepshah08/workspace/Learning` (`2,413` symbols) into `code_rag.db`.
+   - Added **Homelab Ground-Truth & Anti-Sycophancy Gate** to `investigate-first` (drove P07 `56/100` $\to$ P08 `92/100` & P09 `89/100`).
+
+### 13.3 Model Distillation Finding & Wave 2 Expansion
+
+* **Weight vs. Harness Distillation:** `Qwen3.6-35B-A3B-IQ3_M.gguf` weights remain frozen during `run_factory.py` runs. Gains came from **harness/skill/RAG distillation**, while `distill_traces.jsonl` (`18` traces) accumulates `(student_code, teacher_review, fixed_code)` pairs for future offline **cloud QLoRA/DPO** on BF16/FP16 weights (targeting stable behavioral habits like pure `--json`, `ruff` cleanliness, and anti-sycophancy—never mutable homelab IPs).
+* **Wave 2 (`P11`–`P30`):** Authored 20 targeted projects in [IT13MAX_WAVE2_CURRICULUM.md](./IT13MAX_WAVE2_CURRICULUM.md) spanning Health Checks (`P11`–`P14`), Ambiguous Investigation (`P15`–`P21`), Infra/Storage/Security (`P22`–`P25`), and Feature Dev/Capstone v2 (`P26`–`P30`).
+
