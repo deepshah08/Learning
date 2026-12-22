@@ -18,6 +18,11 @@
 > **Empirical Testing Refutation**: On October 23, 2026, forensic investigation revealed that AT&T BGW620 firmware `5.40.4` enforces an internal Wi-Fi software bridge anti-spoofing filter that silently drops incoming wireless station `0.0.0.0` DHCP broadcast frames when gateway native DHCP is disabled (`Reason: IP Source Address DISCARD`). This caused waking and cold-booting Apple and Android devices on `Rimjhim` Wi-Fi to lose connectivity (`169.254.x.x` self-assigned IP, yellow `!` captive stall).  
 > **Production Fix**: The DHCP Killswitch was pulled to restore **Authoritative DHCP to the AT&T BGW620 Gateway** (`192.168.1.254`, pool `.64`–`.253`). A decoupled **Zero Blast-Radius Hybrid Architecture** was deployed: the gateway handles 100% of DHCP and native DNS for roommates/IoT, while personal developer devices manually point to Pi-hole (`192.168.1.92`, `192.168.1.80`) with IPv6 Link-Local.  
 > See the complete investigation journey in [`2026_10_23_ATT_BGW620_BRIDGE_DHCP_KILLSWITCH_INVESTIGATION.md`](2026_10_23_ATT_BGW620_BRIDGE_DHCP_KILLSWITCH_INVESTIGATION.md) and durable architecture in [`ATT_BGW620_GATEWAY_ARCHITECTURE_AND_HYBRID_DNS_KNOWLEDGE.md`](ATT_BGW620_GATEWAY_ARCHITECTURE_AND_HYBRID_DNS_KNOWLEDGE.md).
+>
+> **Post-Session Correction (2026-12-21/22)**:
+> - Found stale `nas_dhcp_server` still running (`restart: unless-stopped`) after the Dec 8 NAS reboot, answering `DHCPINFORM`/`DHCPACK` in violation of the hybrid model. Stopped, set `--restart=no`, and gated behind `profiles: [dhcp-standby]` in `/volume2/docker/dhcp_server/docker-compose.yml`. UDP port `67` verified closed on NAS.
+> - Updated `/usr/local/bin/sync-pihole-to-nas.sh` on Pi 5 to perform atomic `.tmp` + `mv -f` sync of `gravity.db`/`custom.list`.
+> - Logged overnight NAS→Pi 5 single-packet UDP drops (`nas_slo_watchdog` SEV-2 `~2002ms` timeouts starting Dec 19 after Pi 5 `eth0` link flap; Pi 5 has `EEE` active while NAS does not). See [`2026_12_21_PIHOLE_ROGUE_DHCP_AND_SMR_BACKUP_INVESTIGATION.md`](2026_12_21_PIHOLE_ROGUE_DHCP_AND_SMR_BACKUP_INVESTIGATION.md).
 
 ---
 

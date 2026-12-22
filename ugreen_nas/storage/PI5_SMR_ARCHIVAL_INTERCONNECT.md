@@ -198,3 +198,17 @@ ssh nas '/volume2/docker/backups/sync_to_smr_archive.sh'
 # 4. View Samba container logs on Pi 5
 ssh pi5 'docker logs --tail 30 smr_samba'
 ```
+
+---
+
+## 7. Post-Session Correction (2026-12-21/22): Backup Timer & Script Hardening
+
+- **Root Cause**: Backups had been paused since **Sep 28, 2026** because the user-level unit (`~/.config/systemd/user/docker-backup.timer`, `0777` perms on a UGOS overlay mount) stayed `inactive (dead)` after the Sep 28 and Dec 8 reboots.
+- **Fix**:
+  - Disabled the user-level timer and installed system-level `/etc/systemd/system/docker-backup.{service,timer}` (`0644 root:root`, `User=Deep Shah`, `Group=admin`, `OnCalendar=*-*-* 03:30:00`, `Persistent=true`, `RandomizedDelaySec=300`).
+  - Updated `/volume2/docker/backups/create_daily_docker_snapshot.sh` to archive Pi-hole v6 `pihole.toml` and `custom.list` (replacing legacy `pihole-FTL.conf`-only logic) and moved SMR upload *before* 7-day local NVMe retention pruning.
+  - Intentionally kept `/mnt/smr-archive` unmounted (`pi5-smr-mount.service` failed with `status=32` on Dec 8 boot) because `sync_to_smr_archive.sh`'s user-space `smbclient` fallback achieves full line-rate uploads (~113 MB/s) with zero idle polling, preserving 0 RPM SMR spindown.
+- **Verification**:
+  - Manual run (Dec 21 20:54 MST): `12/12` DBs, `104M`, bit-for-bit SHA-256 match on Pi 5 SMR (`9` archives total).
+  - First unattended scheduled run (Dec 22 03:34:11 MST): succeeded in ~14 s (`113,525.6 kb/s`); next run `Wed 2026-12-23 03:30:02 MST`.
+- Full investigation: [2026_12_21_PIHOLE_ROGUE_DHCP_AND_SMR_BACKUP_INVESTIGATION.md](../../networking/2026_12_21_PIHOLE_ROGUE_DHCP_AND_SMR_BACKUP_INVESTIGATION.md).

@@ -70,9 +70,17 @@ Tier 3.5 and model router verified on live API (`jev-1.13.0`, ~150ms latency).
 See the [knowledge doc](ci_cd_and_agentic_pipelines/jev_decision_layer_knowledge.md)
 and [investigation](ci_cd_and_agentic_pipelines/jev_decision_layer_investigation.md).
 
-## Current Production Baseline: Decoupled Zero Blast-Radius Hybrid DNS (2026-10-23)
+## Current Production Baseline: Decoupled Zero Blast-Radius Hybrid DNS (2026-10-23; Updated 2026-12-22)
 
 Following the discovery of the AT&T BGW620 Wi-Fi bridge discard bug (`Reason: IP Source Address DISCARD`), authoritative DHCP was restored to the **AT&T BGW620 Gateway** (`192.168.1.254`, pool `.64`–`.253`). DHCP on Pi 5 is deactivated. A decoupled hybrid model is deployed: gateway handles 100% of DHCP/routing for all devices (zero bridge drops, instant wake-up), while personal developer endpoints configure Pi-hole DNS (`192.168.1.92`, `192.168.1.80`) with IPv6 Link-Local. Zero household blast radius during homelab maintenance. See the [investigation](networking/2026_10_23_ATT_BGW620_BRIDGE_DHCP_KILLSWITCH_INVESTIGATION.md) and [durable knowledge](networking/ATT_BGW620_GATEWAY_ARCHITECTURE_AND_HYBRID_DNS_KNOWLEDGE.md).
+
+**2026-12-21/22 Follow-Up Fixes** ([investigation](networking/2026_12_21_PIHOLE_ROGUE_DHCP_AND_SMR_BACKUP_INVESTIGATION.md)):
+- Stopped & gated rogue `nas_dhcp_server` behind `profiles: [dhcp-standby]` (UDP `67` closed on NAS); made Pi 5 `sync-pihole-to-nas.sh` atomic (`.tmp` + `mv -f`).
+- Restored paused NAS→Pi 5 SMR daily backups (paused since Sep 28) via system-level `/etc/systemd/system/docker-backup.{service,timer}`, added Pi-hole v6 `pihole.toml`/`custom.list`, moved retention pruning after SMR upload, and verified both the manual Dec 21 run and the unattended Dec 22 `03:34 MST` scheduled run (`12/12` DBs, `104M`, `113.5 MB/s`).
+
+### Active Session TODOs (Complete Before End of Session)
+- [ ] **Personal devices manual DNS on `Rimjhim`**: Set `192.168.1.92`, `192.168.1.80` (IPv6 `Link-local only` on Apple, Private DNS `Off` on Android) for devices currently bypassing Pi-hole: `Pixel-11-Pro` (`.169`), `Deep-s-Tab-S10` (`.76`), `iPad` (`.71`), `Mac` (`.108`, `.173`), `macmini` (`.162`), `aurora` (`.111`), `it13max` (`.155`), and optionally `Sony BRAVIA` (`.97`).
+- [ ] **Disable Pi 5 `eth0` EEE & verify drop recovery**: Run `ssh pi5 "sudo ethtool --set-eee eth0 eee off"` (reversible with `eee on`) and confirm `nas_slo_watchdog` `2002ms` UDP timeouts drop to ~0%.
 
 ## Current Production Baseline: NAS Staggered Container Upgrade Waves & IT13 Max 32GB RAM (2026-10-27)
 
