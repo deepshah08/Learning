@@ -261,7 +261,44 @@ ssh it13max "/home/deepshah08/workspace/agent_factory_env/.venv/bin/python /home
 
 ---
 
-- **Retired/Purged Models:** `Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf` (`4.4 GiB`) was purged from `/home/deepshah08/models/` on `2026-12-16` (slower at `7.94 t/s` and weaker than `Qwen3.6-35B-A3B-IQ3_M`). `Qwen3.6-35B-A3B-IQ3_M.gguf` remains the sole production coding model (`803 GB` free on `/`).
+- **Retired/Purged Models:** `Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf` (`4.4 GiB`) was purged from `/home/deepshah08/models/` on `2026-12-16` (slower at `7.94 t/s` and weaker than `Qwen3.6-35B-A3B-IQ3_M`). All Dec 2026 challengers (`Gemma 4`, `Muse Glimmer 1.5 + DFlash-2`, `Qwen3.6-UD-IQ4_XS-MTP`, `Qwen4-35B-A3B`, `GLM-4.7-Flash`, `Inkling-2-Mini`, `Spark-X2.5/2.6`) are retained on NVMe (`/home/deepshah08/models/`, `161 GiB` total, `>720 GiB` free).
+
+---
+
+## 14. 2026-12-22/23 Multi-Model Arena, DFlash-2 / MTP Speculative Decoding & Profile Switcher
+
+> **Context**: Evaluated **Gemma 4** (`E4B`, `12B`, `26B-A4B`, `31B`), **Muse Glimmer 1.5** (`30B` + `DFlash-2`), **`Qwen3.6-35B-A3B-UD-IQ4_XS-MTP`**, and all existing runner-ups side-by-side on **`llama-b13638`** (`-t 18 -fa on -ctk q8_0 -ctv q8_0`, 64k `mlock` where feasible). Also ran a Wave 2 `agent_factory_env` A/B (`P11`, `P14`, `P16`, `P22`, `P28`) and installed a safe `systemctl` profile switcher (`it13-llm-switch`).
+
+### 14.1 Profile Switcher (`it13-llm-switch`)
+
+Installed at `/usr/local/bin/it13-llm-switch` (source copy `/home/deepshah08/infra/llm-server/it13-llm-switch`), managing systemd drop-ins at `/etc/systemd/system/llm-engine.service.d/10-profile.conf` with automatic health-check rollback:
+
+| Profile | Runtime & Model | Speed (`64k q8_0 KV mlock`) | RSS / Avail | Role |
+|---|---|---:|---:|---|
+| **`qwen36-mtp`** *(DEFAULT)* | `b13638` + `Qwen3.6-35B-A3B-UD-IQ4_XS-MTP.gguf` (`--spec-type draft-mtp --spec-draft-n-max 3`) | **`17.3–18.5 t/s`** (`144.7s` 4/4 Docker!) | `18.94 GiB` / `11 GiB` | Default 24/7 coding & agent engine |
+| **`qwen36-iq3m`** *(ROLLBACK)* | `b13358` + `Qwen3.6-35B-A3B-IQ3_M.gguf` | `12.0–13.3 t/s` (`211.9s` 4/4 Docker) | `18.0 GiB` / `12 GiB` | Proven original production baseline |
+| **`glimmer-dflash2`** | `b13638` + `Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf` + `dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf` (`--spec-draft-n-max 12`) | `7.5–9.9 t/s` code, `~19 t/s` prefill | `18.02 GiB` / `12 GiB` | #1 Raw intelligence / second-opinion judge |
+| **`gemma4-26b`** | `b13638` + `gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf` | `10.6–11.1 t/s` | `17.63 GiB` / `12 GiB` | Top MoE backup (watch for MTP fix) |
+
+```bash
+it13-llm-switch status            # active profile, /health, RSS, vmstat si/so
+it13-llm-switch list              # show all 4 profiles
+sudo it13-llm-switch glimmer-dflash2
+sudo it13-llm-switch qwen36-mtp   # default fast 24/7 engine
+sudo it13-llm-switch qwen36-iq3m  # instant rollback to b13358 baseline
+```
+
+### 14.2 Key Verified Engineering Findings
+
+1. **Embedded MTP on MoE (`Qwen3.6-UD-IQ4_XS-MTP`) Breaks the CPU Ceiling:** `nomtp` = `12.19 t/s` → `draft-mtp n=2` = `16.90 t/s` (`81.5%` accept) → **`draft-mtp n=3` = `18.48 t/s` (+51.6%, `73.7%` accept)** → `n=4` = `18.06 t/s`. Upgraded quant precision (`IQ3_M` → `UD-IQ4_XS`), swept **Guarded `4/4` (`22/22`) + `5/5` + `6/6`**, and cut 4-Gate Docker time **`211.91s` → `144.71s`** (`-31.7%`, exit `0` in `0.41s`).
+2. **Block-Diffusion Speculative Decoding (`DFlash-2`) Works on CPU UMA:** Generic 1.5B autoregressive draft gave only `+5.8%` on Oct 31, whereas Meta's parallel `DFlash-2` drafter boosted `Muse-Glimmer-1.5-30B` from **`3.26 t/s` → `7.68–9.92 t/s` (`3.04×` peak, `66.8–89.7%` accept, `6.2–11.8` mean burst!)**. Dense 30B **prefill (`19.2 t/s` vs MoE `83–90 t/s`)** remains the multi-turn agent bottleneck.
+3. **Wave 2 `agent_factory_env` A/B (`P11`, `P14`, `P16`, `P22`, `P28`):**
+   - `P16` (TripDrop 64-bit SQLite + FD leak): `Qwen3.6-IQ3_M` (`69` calls, `55.3m`, 2 reviews) = `3 failed, 6 passed`; **`Glimmer+DFlash-2` (`14` calls, `39.1m`, `--no-review`) = `11/11 passed` (`0.05s`) + `ruff` clean**.
+   - `P22` (10GbE Amdahl): `Qwen3.6` = `37/37` (`91.1m`); `Glimmer` = `24/24` + `ruff` clean (at `45m` cap).
+   - `P28` (Heavy Scheduler): `Qwen3.6` = `pytest` deadlock + `3` ruff errs (`142.9m`); `Glimmer` = `11/12` (`0.68s`) + `ruff` clean (`:memory:` reports `'memory'` vs `'wal'`).
+   - `P11` / `P14`: `Glimmer` hit `45m` cap before writing tests due to `19 t/s` dense prefill across `23` tool schemas.
+4. **Gemma 4 Family Status on `b13638`:** `gemma-4-26B-A4B-UD-Q4_K_XL` is the strongest non-Qwen MoE backup (`4/4` Raw coding, `5/5` + `6/6` Guarded triage, `17.63 GiB` RSS @ 64k, `10.9 t/s`). `mtp-gemma-4-26B-A4B-it.gguf` and `mtp-gemma-4-31B-it.gguf` currently crash `b13638` (`GGML_ASSERT(ubatch->embd_state)` in `llama-graph.cpp:231`).
+5. **Arena Artifacts:** Full scripts, `bench_*.json`, `*_raw.jsonl`, `*_guarded.jsonl`, and `4gate_*.log` stored at `/home/deepshah08/infra/benchmarks/arena_2026_12/`.
 
 ## Current Completion State
 

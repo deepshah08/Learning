@@ -1,11 +1,11 @@
 # ⚡ Node 3: GEEKOM IT13 Max — Dedicated 24/7 Coding LLM Engine
 
 > Dedicated 24/7 Large-Model Coding Inference Engine and Autonomous Agent Daemon.
-> Upgraded to **Qwen 3.6-35B-A3B-IQ3_M** (`llama-b13358`) with **65,536 (64k) `q8_0` KV context window**.
+> Upgraded to **Qwen 3.6-35B-A3B-UD-IQ4_XS-MTP** (`llama-b13638`, `--spec-type draft-mtp --spec-draft-n-max 3`) with **65,536 (64k) `q8_0` KV context window** and instant profile switching (`it13-llm-switch` between `qwen36-mtp`, `qwen36-iq3m` rollback, `glimmer-dflash2`, and `gemma4-26b`).
 > The legacy capture stack (Paperless, Qdrant, Caddy) was fully migrated to the **OrigiMagic Aurora A3** (`192.168.1.111`).
 >
-> **Last reviewed**: 2026-12-15
-> **Status**: 🟢 **Production** (64k Context Active | 0 Swap Paging | 12.0 GiB Headroom | 0% NVMe Wear)
+> **Last reviewed**: 2026-12-23
+> **Status**: 🟢 **Production** (`17.3–18.5 t/s` | 4/4 Docker `144.7s` | `18.94 GiB` RSS | 0 Swap Paging | `11 GiB` Headroom)
 
 The paired MDS documents capture the implementation journey and current design
 rationale: [investigation](./it13max_investigation.md) ·

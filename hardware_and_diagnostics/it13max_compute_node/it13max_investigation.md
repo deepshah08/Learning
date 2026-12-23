@@ -331,3 +331,32 @@ flowchart LR
 * **Weight vs. Harness Distillation:** `Qwen3.6-35B-A3B-IQ3_M.gguf` weights remain frozen during `run_factory.py` runs. Gains came from **harness/skill/RAG distillation**, while `distill_traces.jsonl` (`18` traces) accumulates `(student_code, teacher_review, fixed_code)` pairs for future offline **cloud QLoRA/DPO** on BF16/FP16 weights (targeting stable behavioral habits like pure `--json`, `ruff` cleanliness, and anti-sycophancy—never mutable homelab IPs).
 * **Wave 2 (`P11`–`P30`):** Authored 20 targeted projects in [IT13MAX_WAVE2_CURRICULUM.md](./IT13MAX_WAVE2_CURRICULUM.md) spanning Health Checks (`P11`–`P14`), Ambiguous Investigation (`P15`–`P21`), Infra/Storage/Security (`P22`–`P25`), and Feature Dev/Capstone v2 (`P26`–`P30`).
 
+---
+
+## 14. 2026-12-22/23 Late-Dec Model Arena: Gemma 4, Muse Glimmer 1.5 + DFlash-2 & Qwen3.6-IQ4_XS-MTP
+
+> **Trigger**: Evaluated newly launched **Gemma 4** (`E4B`, `12B`, `26B-A4B`, `31B`) and **Muse Glimmer 1.5 (`30B` + `DFlash-2`)** plus all existing NVMe runner-ups and **`Qwen3.6-35B-A3B-UD-IQ4_XS-MTP`** on `llama-b13638` (`-t 18 -fa on -ctk q8_0 -ctv q8_0`).
+
+### 14.1 Complete 11-Model Throughput & Arena Matrix (`b13638`)
+
+| Model | Size | `pp512` / `tg128` | Arena `tg` | Mode | Coding (`T1`–`T4`) | Triage (`T5` / `T6`) | `T7` (`lambda` trap) |
+|---|---:|---:|---:|---|---:|---|---|
+| **`Qwen3.6-35B-A3B-UD-IQ4_XS-MTP`** | `16.95 GiB` | `70.8` / `11.62` *(no MTP)* | **`15.4–18.5`** *(MTP n=2/3)* | Raw / Guarded | `2/4` / **`4/4` (22/22)** | `3/5, 4/6` / **`5/5, 6/6`** | stop / `MISS (0,0)` |
+| **`Muse-Glimmer-1.5-30B + DFlash-2`** | `14.60+1.75 GiB` | `24.1` / `3.24` *(solo)* | `7.1–9.9` *(code)*, `3.9–5.5` *(prose)* | Raw / Guarded | **`4/4` / `4/4` (44/44!)** | **`4/5, 6/6` / `5/5, 6/6`** | stop / `MISS (0,0)` |
+| **`Qwen3.6-35B-A3B-IQ3_M`** *(b13358)* | `16.56 GiB` | `82.8` / `12.50` *(`89.9/13.3` b13358)* | `12.02–12.06` | Raw / Guarded | `2/4` / **`4/4` (22/22)** | `3/5, 3/6` / `5/5, 5/6` | stop / `MISS (0,0)` |
+| **`gemma-4-26B-A4B-UD-Q4_K_XL`** | `15.83 GiB` | `62.2` / `11.71` | `10.63–10.95` | Raw / Guarded | **`4/4`** / `3/4` *(T4 DB)* | `3/5, 2/6` / **`5/5, 6/6`** | stop / `MISS (0,0)` |
+| `gemma-4-12b-UD-Q4_K_XL` | `6.85 GiB` | `46.3` / `6.29` | `6.00` | Raw | `1/1` (`T1`) | `3/5` / `3/6` | len / `MISS (0,0)` |
+| `gemma-4-31B-UD-Q4_K_XL` | `17.52 GiB` | `18.1` / `2.60` | `2.50` | Raw | `1/1` (`T1`) | `3/5` / `2/6` | len / **`PASS (2,0)`** |
+| `Qwen4-35B-A3B-UD-IQ3_S` | `27.75 GiB` (`mmap`) | `65.9` / `10.80` | `10.84` | Raw | `1/4` | `BADJSON`×2 | len / **`PASS (2,0)`** |
+| `Inkling-2-Mini-UD-Q4_K_M` | `15.46 GiB` | `30.3` / `6.72` | `6.31` | Raw | `0/1` (`T1`) | `BADJSON` / `6/6` | len / cut |
+| `gemma-4-E4B-UD-Q4_K_XL` | `4.76 GiB` | **`184.4`** / `12.90` | `12.81` | Raw | `1/4` | `2/5` / `3/6` | stop / `MISS (0,0)` |
+| `GLM-4.7-Flash-UD-Q4_K_XL` | `16.31 GiB` | `62.0` / `13.55` | `11.10` | Raw | `0/4` | `2/5` / `3/6` | stop / cut |
+| `Spark-X2.6-4B-Q4_K_M` | `2.44 GiB` | `123.4` / `16.15` | `14.86` | Raw | `0/4` | — | — |
+
+### 14.2 Speculative Decoding Re-Evaluated (MoE MTP & Parallel DFlash-2 vs. Oct 31 Autoregressive Draft)
+
+1. **`Qwen3.6-35B-A3B-UD-IQ4_XS-MTP` (`--spec-type draft-mtp`):** `nomtp` `12.19 t/s` → `n=2` `16.90 t/s` (`81.5%`) → **`n=3` `18.48 t/s` (+51.6%, `73.7%`)** → `n=4` `18.06 t/s` (`69.3%`). 4-Gate Docker suite: **`144.71s` (`17.26 t/s`), `4/4` PASS (`30/30` WAL, `SIGTERM` exit `0` in `0.41s`)**. Promoted to default via `it13-llm-switch qwen36-mtp` (`qwen36-iq3m` retained for instant rollback).
+2. **`Muse-Glimmer-1.5-30B + DFlash-2`:** Solo `3.26 t/s` → `n=8` `7.68 t/s` (`66.8%`, mean burst `6.22`) → `n=16` `9.92 t/s` (`3.04×`!). Inside `agent_factory_env`, DFlash-2 hit **`86.3–89.7%` acceptance (`11.77` burst)**, exposing **dense prefill (`19.2 t/s`)** as the true multi-turn agent bottleneck (`P11`/`P14` timed out at `45m`, while `P16` passed **`11/11` in `14` calls / `39.1m`** vs Qwen3.6's `69` calls / `3 failed`).
+3. **`Gemma 4` MTP (`mtp-gemma-4-26B-A4B`, `mtp-gemma-4-31B`):** Both aborted on `b13638` with `GGML_ASSERT(ubatch->embd_state)` in `llama-graph.cpp:231`.
+4. **4-Gate Docker Suite Comparison (`64k q8_0 KV mlock`):** `Qwen3.6-IQ4_XS-MTP (n=3)` **`144.71s` (`4/4`)** > `Qwen3.6-IQ3_M` `211.91s` (`4/4`) > `gemma-4-26B-A4B` `306.4s` (`0/4`, header regex miss) > `Glimmer-1.5 + DFlash-2` `595.6s` (`2/4`, Gate 3 `COPY app ./app` before `WORKDIR /app`).
+
