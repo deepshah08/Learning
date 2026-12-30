@@ -29,7 +29,7 @@ flowchart LR
         COPILOT["GitHub Copilot\n(Auto PR Review / Fusion)"]
         COL["Colab Free (Dynamic)"]
         KAGP["Kaggle Cloud Pool"]
-        GCP["GCP agy-quotamaxx-2026\n$300 Credit (exp. Mar 29, 2027)\n$290 Kill Switch ARMED"]
+        GCP["GCP agy-quotamaxx-2026\n$300 Credit (exp. Mar 29, 2027)\n$230 Kill Switch + DLQ + Mar 28 DMS"]
     end
 
     AGY --> RT
@@ -61,7 +61,7 @@ flowchart LR
 | **7. GitHub Copilot** | Monthly GitHub AI Credits (`Pro`: `~1,500/mo`) + Actions min on private repos | Native **auto PR code review** (ruleset on `main`), `Copilot Fusion`, `Automations`, `@github/copilot` CLI | Comment-only feedback; use `Lite`/`Balanced` on small diffs, `Max` Fusion on critical diffs |
 | **8. Kaggle** (`dungeonmaster08`) | `T4 ×2` `30h/wk` · `TPU v5e-8` `20h/wk` · CPU unlimited · Proxy `\$10/day`, `\$100/mo` (Sat `00:00 UTC`) | Batch PyTorch FP16, Polars/DuckDB ETL, 41-model evals | Never use `bfloat16` on T4 (`10×` slower). See [./KAGGLE_OFFLOAD_RUNBOOK.md](./KAGGLE_OFFLOAD_RUNBOOK.md) |
 | **9. Colab Free** (`colab-mcp v1.0.1`) | Dynamic `T4` / occasional `TPU v5e-1` (`12h` cap, `~90m` idle) | Interactive `.ipynb` debugging via `open_colab_browser_connection` | Requires client `notifications/tools/list_changed`; dynamic cooldown |
-| **10. GCP `agy-quotamaxx-2026`** | **`\$300.00`** Welcome Credit (`2026-12-28` – `2027-03-29`) | Cloud Run, Cloud Build, Cloud Scheduler, Pub/Sub, BigQuery, Secret Manager, `notebook.googleapis.com` | **Post-Nov 16, 2026 terms exclude AI Studio & Vertex AI.** **GCS capped `<= 5 GB`.** Armed `\$290` gross-spend kill switch |
+| **10. GCP `agy-quotamaxx-2026`** | **`\$300.00`** Welcome Credit (`2026-12-28` – `2027-03-29`) | Cloud Run, Cloud Build, Cloud Scheduler, Pub/Sub, BigQuery, Secret Manager, `notebook.googleapis.com` | **Post-Nov 16, 2026 terms exclude AI Studio & Vertex AI.** **GCS capped `<= 5 GB`.** Armed `\$230` kill switch (`00004-keg`, `projectManager`-only) + DLQ + Mar 28 dead-man switch |
 
 ---
 
@@ -73,34 +73,48 @@ flowchart LR
 
 ---
 
-## 4. Armed `\$290` GCP Kill Switch IAM Contract
+## 4. Armed `\$230` GCP Kill Switch IAM Contract (`\$290` Budget)
 
-- **Budget:** `billingAccounts/014627-13C623-ACA23A/budgets/34d3e062-fa09-44b1-a9a3-352a28385727` (`290 USD`, **`EXCLUDE_ALL_CREDITS`**, `2026-12-01` → `2027-03-31`, `50/80/95/100%` `CURRENT_SPEND`, topic `projects/agy-quotamaxx-2026/topics/billing-killswitch`).
-- **Function:** `billing-killswitch` (Gen2, `us-central1`, `python313`, revision `billing-killswitch-00003-vb8`, **`DRY_RUN=false`**), decorated with `@functions_framework.cloud_event`.
+> **Post-Session Correction (2026-12-29):** Empirical throwaway test (`agy-kill-test-261229`) proved `roles/billing.projectManager` + `roles/browser` **alone** unlinks billing (`billingEnabled: false`, `200 OK`) — `roles/billing.admin` was **revoked** from `billing-killswitch-sa` on `014627-13C623-ACA23A` (only `humananimal.DS@gmail.com` holds billing admin now). Also lowered `KILL_THRESHOLD_USD` from `290` → `230.0` so the `80%` alert (`\$232.00`) fires with a `\$68` lag buffer.
+
+- **Budget:** `billingAccounts/014627-13C623-ACA23A/budgets/34d3e062-fa09-44b1-a9a3-352a28385727` (`290 USD`, **`EXCLUDE_ALL_CREDITS`**, project-scoped `projects/924589315364`, `2026-12-01` → `2027-03-31`, `50/80/95/100%` = `\$145/\$232/\$275.50/\$290` `CURRENT_SPEND`, topic `projects/agy-quotamaxx-2026/topics/billing-killswitch`).
+- **DLQ & Dead-Man Switch:** `billing-killswitch-dlq` attached to Eventarc subscription (`maxDeliveryAttempts: 5`, `gcp-sa-pubsub` holds `roles/pubsub.publisher` on DLQ + `roles/pubsub.subscriber` on sub). Cloud Scheduler `billing-killswitch-deadman-mar28` (`0 0 28 3 *`, `Etc/UTC`, next `2027-03-28T00:00:00Z`) sends `costAmount: 999` 1 day before Welcome Credit expiry.
+- **Function:** `billing-killswitch` (Gen2, `us-central1`, `python313`, revision **`billing-killswitch-00004-keg`**, **`DRY_RUN=false`**, `KILL_THRESHOLD_USD=230.0`, `ALLOWED_PROJECTS={"agy-quotamaxx-2026"}`, poison-message 200-ack guard, structured JSON logs, optional out-of-band `WEBHOOK_URL` POST timeout `3s`), decorated with `@functions_framework.cloud_event`.
 - **Service Account:** `billing-killswitch-sa@agy-quotamaxx-2026.iam.gserviceaccount.com`
   - `roles/browser` on `agy-quotamaxx-2026` (`resourcemanager.projects.get` for `getBillingInfo`)
-  - `roles/billing.projectManager` on `agy-quotamaxx-2026` (`deleteBillingAssignment`)
-  - `roles/billing.admin` on `014627-13C623-ACA23A` (`billing.resourceAssociations.delete`)
+  - `roles/billing.projectManager` on `agy-quotamaxx-2026` (`deleteBillingAssignment` — verified sufficient for unlink!)
   - `roles/run.invoker` on Cloud Run service `billing-killswitch`
   - `roles/iam.serviceAccountTokenCreator` granted to `service-924589315364@gcp-sa-pubsub.iam.gserviceaccount.com` on `billing-killswitch-sa`
+  - *(Zero billing-account-level IAM roles.)*
 
 ---
 
-## 5. `AI-Bus/` Persistent Multi-Turn Session Contract
+## 5. `AI-Bus/` Persistent Multi-Turn Session Contract (Slim Manual — Option A)
 
 - **Drive IDs:** root `1d6AoAMf461gdDnhaq98AV0pWUWnsJ9Ba` · `inbox` `1PZxdBhIjFk6N48NN6BgtBqv9boC8z6X0` · `outbox` `1k7cJXA3aV7x0_Fw0cQGfv_yl9vOGP6fn` · `notebook-staging` `1zUrjpoped01cq2KWX8xEC8xbgtfj78BB` · `prompt-cards` `1B_JdgGHQIHJQLNjfcAg8AosNni6aY_Wc`
-- **Local state (`0700`, outside git):** `~/.quotamaxx/sessions/<id>.json`, `~/.quotamaxx/sessions/<id>/{outbound,inbound}-tXX*.md`, `~/.quotamaxx/seen_ids.txt`.
+- **Local state (`0700`, outside git):** `~/.quotamaxx/sessions/<id>.json`, `~/.quotamaxx/sessions/<id>/{outbound,inbound}-tXX*.md`, `~/.quotamaxx/seen_ids.txt`, `~/.quotamaxx/sessions/.bus.lock`.
 - **Protocol invariants:**
-  1. Static-first, dynamic-last prompt layout (rules → schema → sorted context → dynamic goal/timestamp).
-  2. Automatic secret scrubbing (`scrub_secrets`) before every outbound write/upload.
-  3. Copy-ready **`[AGY-OUT <id>-tXX]`** prompt prefix tags `Export to Docs` title in `My Drive` root.
-  4. `session-pickup --move` scans both `outbox/` and `My Drive` `[AGY-OUT`, unescapes `\_` → `_`, dedups via `seen_ids.txt`, and auto-moves processed Docs to `outbox/`.
-  5. Every Gemini App response ends with `STATUS:` (`IN_PROGRESS|NEEDS_ANTIGRAVITY|COMPLETED`), `NEXT_ACTION:`, `SESSION_REF:`.
-  6. Ambient cron **`task-512`** (`0 */2 * * *`, 12 checks/day, jittered).
+  1. Static-first, dynamic-last prompt layout (effective within same Gemini Web chat; does **not** yield implicit API KV cache hits across Drive attachments or multi-key failover).
+  2. Unified outbound secret scrubbing via `scripts/secret_scrubber.py` (handles bare, quoted, JSON, `export`, JWT, AWS `AKIA`/`ASIA`, Google cookies `__Secure-[13]PSID...`/`SAPISID`/`HSID`/`SSID`/`APISID`; omits generic `cookie`/`sid`).
+  3. Copy-ready **`[AGY-OUT <id>-tXX]`** prompt prefix tags `Export to Docs` title in `My Drive` root (use short session IDs so ~50-char title truncation preserves tag).
+  4. `create_or_advance_session()` locks `.bus.lock`, writes `pending_upload` atomically *before* Drive upload, and retries in place on `403` (zero orphan files).
+  5. `session-pickup --move` locks `.bus.lock`, scans `outbox/` (`--max 200` + overflow warning) and `My Drive [AGY-OUT`, unescapes `\_` → `_` **only outside fenced/inline code**, dedups via `seen_ids.txt`, and auto-moves processed Docs to `outbox/`.
+  6. Every Gemini App response ends with `STATUS:` (`IN_PROGRESS|NEEDS_ANTIGRAVITY|COMPLETED`), `NEXT_ACTION:`, `SESSION_REF:`.
+  7. **No ambient cron** (`task-512` removed post-audit; pull on demand via `session-pickup --move`). Note: `docs.google.com` OnePick runs in a cross-origin frame redacted by automated browser panes, so manual Drive attach / paste is preferred.
 
 ---
 
-## 6. Google Labs Ephemeral Experiments Registry (`labs-ephemeral`)
+## 6. `gemini_mcp_server.py` Runtime Guards & Model-Call Telemetry
+
+- **Shared scrubber:** Imports `scripts/secret_scrubber.py` (zero duplicate regex drift). Hardcoded fallback key remains local by user decision (deferred hardening).
+- **24h `402` cooldown cache:** `~/.quotamaxx/key_cooldown.json` (`0600`, keyed by SHA-256 12-char prefix — never plaintext key). Automatically skips depleted `0772686555` (`402`) for `86400s`; never locks out if all keys cool down. Clear manually via `--reset-cooldown`.
+- **Pre-flight TPM guard:** Estimates `(len(prompt)+len(sys))//4`; skips `gemma-4-26b-a4b-it` (`16K` TPM cap) above `14,000` est. tokens.
+- **SQLite `usageMetadata` ledger:** `~/.quotamaxx/usage_ledger.sqlite` (`0600`, table `usage_events`, `--usage` / `--doctor`). Live relaunch verified (`RELAUNCH_MCP_OK`, `2026-12-30T02:59Z`): `GEMINI_API_KEY` `402` (cached) → `GEMINI_FREE_API_KEY` `gemini-helium` `503` ×2 → `gemini-4-hydrogen` `200` (`46` prompt / `7` cand / `31` thoughts / `84` total tok).
+- **Confirmed live model IDs (`models.list`):** Both `models/gemini-helium` and `models/gemini-4-helium` exist, alongside `gemini-4-hydrogen`, `gemini-4-neon`, `gemma-4-26b-a4b-it`, `gemma-4-31b-it`.
+
+---
+
+## 7. Google Labs Ephemeral Experiments Registry (`labs-ephemeral`)
 
 | Experiment | Local Footprint | Eviction Command |
 | :--- | :--- | :--- |

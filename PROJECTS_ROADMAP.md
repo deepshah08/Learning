@@ -231,7 +231,7 @@ Incident report with timestamps"]
 - **Node**: Raspberry Pi 5 (`192.168.1.92`) | Inotify Watchdog
 - **Role**: Monitors SMB folder for scanned receipts $\rightarrow$ runs Tesseract OCR $\rightarrow$ extracts merchant/amount into Project 15 Financial SQLite database.
 
-### Project #40: Quotamaxx Multi-Quota Mesh & GCP `\$290` Kill Switch
-- **Node**: Controller Mac + GCP `agy-quotamaxx-2026` (`us-central1`) | `scripts/quotamaxx_router.py`
-- **Role**: Orchestrates 10 independent pools (Antigravity, AI Studio dual free-tier `helium → 4-hydrogen → gemma-4-26b`, Playground `PRO TRIAL`, Gemini App `AI-Bus/` persistent sessions, NotebookLM `nlm v0.21.5`, Stitch Loop/Canvas, GitHub Copilot PR review, Kaggle, Colab `colab-mcp`, `\$300` GCP credits w/ armed `\$290` kill switch).
+### Project #40: Quotamaxx Multi-Quota Mesh & GCP `\$230` Kill Switch
+- **Node**: Controller Mac + GCP `agy-quotamaxx-2026` (`us-central1`) | `scripts/quotamaxx_router.py` + `scripts/secret_scrubber.py`
+- **Role**: Orchestrates 10 independent pools (Antigravity, AI Studio dual free-tier `helium → 4-hydrogen → gemma-4-26b` w/ 24h `402` cooldown, `14K` TPM guard, SQLite ledger; Playground `PRO TRIAL`; Gemini App slim manual `AI-Bus/` w/ `flock` + `pending_upload`; NotebookLM `nlm v0.21.5`; Stitch Loop/Canvas; GitHub Copilot PR review; Kaggle; Colab `colab-mcp`; `\$300` GCP credits w/ armed `\$230` kill switch `00004-keg` on `\$290` budget, `projectManager`-only IAM, DLQ=5, Mar 28 dead-man switch). Audited across 3 Neon Medium rounds (`37/37` tests, live `RELAUNCH_MCP_OK`).
 - **Docs**: [Runbook](ci_cd_and_agentic_pipelines/QUOTAMAXX_OPERATING_RUNBOOK.md) · [Knowledge](ci_cd_and_agentic_pipelines/quotamaxx_orchestration_knowledge.md) · [Investigation](ci_cd_and_agentic_pipelines/quotamaxx_orchestration_investigation.md)
