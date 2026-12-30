@@ -4,6 +4,7 @@
 > **Blueprint Version**: `v3.0.0` ([`deepshah08/antigravity-pipeline-blueprint`](https://github.com/deepshah08/antigravity-pipeline-blueprint))  
 > **Status**: 🟢 **Production Standard across Antigravity Fleet**  
 > **Decommissioning Note**: Completely replaces the legacy cloud-sandbox (Jules) workflow with zero external cloud sandbox dependencies.
+> **Post-Session Correction (2026-12-29)**: Active model ladder upgraded from `gemini-3.7-flash` / `gemini-3.6-flash` to **`gemini-helium` (`MEDIUM`) → `gemini-4-hydrogen` (`MEDIUM`) → `gemma-4-26b-a4b-it`** (`antigravity-preview-09-2026`), folded into the 10-pool mesh — see [quotamaxx_orchestration_knowledge.md](quotamaxx_orchestration_knowledge.md) and [QUOTAMAXX_OPERATING_RUNBOOK.md](QUOTAMAXX_OPERATING_RUNBOOK.md).
 
 ---
 

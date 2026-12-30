@@ -229,4 +229,9 @@ Incident report with timestamps"]
 
 ### Project #39: Stirling-PDF Automated OCR Receipt Watcher
 - **Node**: Raspberry Pi 5 (`192.168.1.92`) | Inotify Watchdog
-- **Role**: Monitors SMB folder for scanned receipts $ightarrow$ runs Tesseract OCR $ightarrow$ extracts merchant/amount into Project 15 Financial SQLite database.
+- **Role**: Monitors SMB folder for scanned receipts $\rightarrow$ runs Tesseract OCR $\rightarrow$ extracts merchant/amount into Project 15 Financial SQLite database.
+
+### Project #40: Quotamaxx Multi-Quota Mesh & GCP `\$290` Kill Switch
+- **Node**: Controller Mac + GCP `agy-quotamaxx-2026` (`us-central1`) | `scripts/quotamaxx_router.py`
+- **Role**: Orchestrates 10 independent pools (Antigravity, AI Studio dual free-tier `helium → 4-hydrogen → gemma-4-26b`, Playground `PRO TRIAL`, Gemini App `AI-Bus/` persistent sessions, NotebookLM `nlm v0.21.5`, Stitch Loop/Canvas, GitHub Copilot PR review, Kaggle, Colab `colab-mcp`, `\$300` GCP credits w/ armed `\$290` kill switch).
+- **Docs**: [Runbook](ci_cd_and_agentic_pipelines/QUOTAMAXX_OPERATING_RUNBOOK.md) · [Knowledge](ci_cd_and_agentic_pipelines/quotamaxx_orchestration_knowledge.md) · [Investigation](ci_cd_and_agentic_pipelines/quotamaxx_orchestration_investigation.md)
