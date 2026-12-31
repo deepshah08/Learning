@@ -111,6 +111,11 @@ flowchart LR
 - **Pre-flight TPM guard:** Estimates `(len(prompt)+len(sys))//4`; skips `gemma-4-26b-a4b-it` (`16K` TPM cap) above `14,000` est. tokens.
 - **SQLite `usageMetadata` ledger:** `~/.quotamaxx/usage_ledger.sqlite` (`0600`, table `usage_events`, `--usage` / `--doctor`). Live relaunch verified (`RELAUNCH_MCP_OK`, `2026-12-30T02:59Z`): `GEMINI_API_KEY` `402` (cached) → `GEMINI_FREE_API_KEY` `gemini-helium` `503` ×2 → `gemini-4-hydrogen` `200` (`46` prompt / `7` cand / `31` thoughts / `84` total tok).
 - **Confirmed live model IDs (`models.list`):** Both `models/gemini-helium` and `models/gemini-4-helium` exist, alongside `gemini-4-hydrogen`, `gemini-4-neon`, `gemma-4-26b-a4b-it`, `gemma-4-31b-it`.
+- **Official Tier 1 `gemini-api 0.8.0` free-tier verified (`...Bs`):**
+  - `antigravity-preview-09-2026` (`model: gemini-4-neon`, `environment: remote` Linux sandbox) → `completed` (`AGY_OK`, `5,484` in / `5` out / `27` thought tok).
+  - `gemini-decision-2` (`gemini-api decide`) → `confidence: 0.992`, **`0` output tokens** (`91` in tok).
+  - `deep-research-preview-04-2026` (`--background`, `POST /v1beta/interactions`) verified via `--dry-run`.
+  - Prefer official `gemini-api 0.8.0` over unofficial cookie-scraping `Luckycat133/gemini-web-mcp` (`v0.25.39`, `7` stars, `AGPL-3.0`) unless consumer-Pro-only features (Gems CRUD, Web Tasks, chat/Notebook management) are explicitly needed on a secondary account.
 
 ---
 

@@ -62,4 +62,17 @@ Persistent Gemini Web (`Neon · Medium`) review session: `https://gemini.google.
 - **Rebuttals Neon dropped/downgraded & Round 3 catches:** Dropped Pi 5 cron move (Amdahl's Law) and `nlm` 55-tool schema tax (lazy-loaded). Downgraded shared-acct budget trigger (already `projects/924589315364`), `session-reply` context re-embed (explicit flags only), and replacing Consumer Pro/NotebookLM. Caught in Round 3 stress-test: `\$240` misses `80% = \$232` (used `\$230.0`), `\b.ipynb\b` fails at whitespace/SOL (used `(?<!\w)`), header-only `\_` misses footer/prose, generic `cookie`/`sid` over-redacts. Round 3 blind-spot catch: self-immolation blackout post-unlink + poison-pill retry handling.
 - **Confirmed `models.list`:** Both `models/gemini-helium` and `models/gemini-4-helium` exist live (no alias drift).
 - **Deferred by user choice:** Hardcoded fallback key in `gemini_mcp_server.py`, `Google Integrations` repo allowlist, Stitch Loop PR cap (keep throughput vs 2,000 Actions min/mo + Copilot AI Credits), `0772686555` prepay (`402` cooldown eliminates latency meanwhile), `0197650684` unimported.
+
+---
+
+## 6. Post-Audit Tangent: Official `gemini-api 0.8.0` Free-Tier Discovery & `gemini-web-mcp` Eval (`2026-12-29`)
+
+- **Official Tier 1 `gemini-api 0.8.0` works on `$0` free-tier key (`...Bs`):**
+  - **`antigravity-preview-09-2026`** ran **`model: gemini-4-neon`** with `environment: remote` (`c5c1ca781104b7d074a202cadf0c2418`), returning `status: completed` (`AGY_OK`, `5,484` input / `5` output / `27` thought tok).
+  - **`gemini-decision-2`** (`gemini-api decide`) returned `confidence: 0.992` with **`0` output tokens** (`91` input tok).
+  - **`deep-research-preview-04-2026`** validated via `--dry-run` (`POST /v1beta/interactions`, `background: true`; not live-run yet).
+- **Read-only inspection of unofficial cookie-based MCPs (zero cookies extracted, nothing installed):**
+  - `Luckycat133/gemini-web-mcp` (`v0.25.39`, `7` stars, pushed `2026-12-27`, `AGPL-3.0`): 6-tool `gemini-mcp-function` (`gemini_ask`, `gemini_run_task`, `gemini_research`, `gemini_create_media`, `gemini_get_operation_status`, `gemini_get_operation_result`), 6-tool `gemini-mcp-account` (`gemini_history`, `gemini_manage_chat`, `gemini_delete_chat`, `gemini_notebooks`, `gemini_manage_notebook`, `gemini_tasks`), `17`-tool full catalogs (Gems/Skills/schedules), and local HTTP proxy `127.0.0.1:18090/v1` serving `gemini-4-{auto,helium,neon,carbon}`.
+  - `HanaokaYuzu/Gemini-API` (`3,954` stars, pushed `2026-11-16`, `AGPL-3.0`): upstream reverse-engineered wrapper.
+  - **Decision:** Keep paused — unofficial `__Secure-1PSID`/`__Secure-1PSIDTS` cookie extraction stacks a 2nd ToS/flag risk beside `nlm` on `humananimal.ds@gmail.com` while official `gemini-api 0.8.0` already covers `gemini-4-neon` sandboxed runs and `0`-output-token decisions at `$0`.
 - Deferred Phase 2: evict unused legacy repos (`cruxdag`, etc.) once learning loop settles.

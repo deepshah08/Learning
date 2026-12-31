@@ -69,6 +69,10 @@ python3 ~/.gemini/config/tools/gemini_mcp_server.py --usage
 # Clear 24h 402 key cooldown after funding prepay on 0772686555
 python3 ~/.gemini/config/tools/gemini_mcp_server.py --reset-cooldown
 
+# Official Tier 1 gemini-api 0.8.0 (zero cookies; verified live on free-tier key)
+printf "evidence text" | gemini-api decide "Yes/no question?" -m gemini-decision-2 --stdin
+gemini-api agent run "<task>" --agent antigravity-preview-09-2026 --body '{"environment":"remote"}' --stream=false
+
 # Route a task deterministically
 python3 scripts/quotamaxx_router.py route "Build mind map and video explainer for Raft consensus"
 
