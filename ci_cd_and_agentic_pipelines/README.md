@@ -105,6 +105,8 @@ npm ci && npm run build
 - [Kaggle Offload Runbook](KAGGLE_OFFLOAD_RUNBOOK.md)
 - [Workflow Harness & Cache Blueprint](WORKFLOW_HARNESS_AND_CACHE_BLUEPRINT.md)
 - [Offline Knowledge Center PWA & Scraping Pipeline](OFFLINE_KNOWLEDGE_PWA_PIPELINE.md)
+- [Offline Site Archiver Investigation Journey](offline_site_archiver_investigation.md)
+- [Offline Site Archiver Architecture & Knowledge](offline_site_archiver_knowledge.md)
 - [CruxDAG + SimuVerse Investigation](cruxdag_simuverse/cruxdag_simuverse_investigation.md)
 - [CruxDAG + SimuVerse Knowledge](cruxdag_simuverse/cruxdag_simuverse_knowledge.md)
 - [Master Project Roadmap](../PROJECTS_ROADMAP.md)
